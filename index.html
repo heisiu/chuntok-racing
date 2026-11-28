@@ -84,6 +84,11 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
 #rot{position:fixed;inset:0;z-index:99;display:none;background:#0b1b33;color:#fff;flex-direction:column;align-items:center;justify-content:center;font-size:22px}
 @media (orientation:portrait){#rot{display:flex}}
 #fsBtn{position:fixed;top:6px;right:8px;z-index:60;background:linear-gradient(180deg,#1e3a8acc,#0f172acc);color:#fde047;border:2px solid #ffffffaa;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;backdrop-filter:blur(4px);box-shadow:0 3px 10px #0006;cursor:pointer}
+.ptt{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pttBtn.live{box-shadow:0 0 0 4px #fecdd3,0 6px 16px #e11d4888}
+#pttHud{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;display:none;min-width:148px;min-height:64px;padding:10px 18px;font-size:22px;font-weight:900;color:#fff;border-radius:999px;background:linear-gradient(180deg,#fb7185,#e11d48);border:3px solid #fff;box-shadow:0 6px 16px #0006;pointer-events:auto}
+#pttHud.live{background:linear-gradient(180deg,#ef4444,#9f1239);box-shadow:0 0 0 6px #fecdd3}
+#pttTalk{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;display:none;pointer-events:none;background:#0f172acc;color:#ffe4e6;border:2px solid #fda4af;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:900;white-space:nowrap;max-width:92vw}
 /* 手機打橫專用超寬屏滿版排版（底部只留 3 個一樣闊的開始掣） */
 @media (max-height: 540px) and (orientation: landscape) {
   .scr{padding:3px!important}
@@ -133,6 +138,10 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
   #waitPlayers{gap:5px!important;margin:4px 0!important}
   #waitPlayers>div{padding:4px 8px!important}
   #btnHostStart{font-size:15px!important;padding:5px!important}
+  #voicePanel{padding:4px 8px!important;margin-top:4px!important}
+  #pttBtn{font-size:16px!important;padding:6px!important}
+  #pttHud{min-height:46px!important;font-size:16px!important;padding:6px 12px!important;bottom:8px!important}
+  #pttTalk{bottom:58px!important;font-size:12px!important}
   #lockOv .card{padding:8px 12px;max-width:340px!important}
   #lockOv #lkIcon{width:44px!important;height:44px!important}
   #lockOv #lkName{font-size:17px!important}
@@ -257,6 +266,7 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
       <button id="btnJoinRoom" class="btn bg-gradient-to-b from-amber-400 to-orange-500 text-white text-xl w-full mt-3 py-3">🚪 加入房間</button>
     </div>
   </div>
+  <p class="text-center text-sm font-bold text-violet-900 mt-2">🎤 入房後可以按住講嘢。只有同房同學聽到，不會錄音。</p>
   <p id="mpErr" class="text-center text-red-600 font-bold mt-2 text-sm"></p>
 </div></div>
 
@@ -269,6 +279,11 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
   <p class="text-slate-500 font-bold mt-1">叫同學輸入以下 4 位房號加入（最多 4 人，不足自動補電腦車）：</p>
   <div id="waitCode" class="text-6xl font-black tracking-widest text-blue-700 bg-sky-50 border-4 border-sky-300 rounded-3xl py-2 my-2 inline-block px-10">----</div>
   <div id="waitPlayers" class="grid grid-cols-2 gap-3 my-3 text-left"></div>
+  <div id="voicePanel" class="mt-1 rounded-2xl border-2 border-violet-200 bg-violet-50 px-3 py-2 text-left">
+    <div class="font-black text-violet-900">🎤 同房語音</div>
+    <p id="voiceStatus" class="text-sm font-bold text-slate-600 mt-0.5">按住先出聲。只有同房同學聽到，不會錄音。</p>
+    <button id="pttBtn" type="button" class="ptt btn bg-gradient-to-b from-rose-400 to-rose-600 text-white text-xl w-full mt-1 py-3" aria-pressed="false">按住講嘢</button>
+  </div>
   <div id="hostControls">
     <button id="btnHostStart" class="btn bg-gradient-to-b from-green-400 to-green-600 text-white text-2xl w-full py-3">🏁 房主開始比賽（不足 4 人補 AI）</button>
   </div>
@@ -283,6 +298,8 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
     <button id="adLb" class="btn bg-gradient-to-b from-amber-100 to-amber-300 text-amber-900 text-xl py-2.5">🏆 排行榜</button>
     <button id="adRp" class="btn bg-gradient-to-b from-sky-100 to-sky-300 text-sky-900 text-xl py-2.5">📊 老師報告</button>
     <button id="adTest" class="btn bg-gradient-to-b from-slate-100 to-slate-300 text-slate-800 text-xl py-2.5">🔒 🧪 老師測試（全部車手已解鎖）</button>
+    <button id="adVoice" class="btn bg-gradient-to-b from-violet-100 to-violet-300 text-violet-950 text-xl py-2.5">🎤 房間語音：讀取中…</button>
+    <p id="adVoiceMsg" class="text-xs text-slate-500 -mt-1 text-left leading-relaxed">連機時要按住先出聲。關閉後全校都不能用咪高峰。不會錄音，也不會儲存聲音。</p>
     <button id="adReset" class="btn bg-gradient-to-b from-red-100 to-red-300 text-red-900 text-lg py-2">🔒 🗑️ 新學年資料重設（清空所有成績）</button>
     <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3 text-left text-xs text-slate-700">
       <div class="font-black text-emerald-900 text-sm mb-1">🐙 GitHub Pages 靜態資源直讀狀態</div>
@@ -371,6 +388,8 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
   <div id="bL" class="ctl" style="left:16px">◀</div>
   <div id="bR" class="ctl" style="right:16px">▶</div>
 </div>
+<button id="pttHud" type="button" class="ptt" aria-pressed="false">按住講嘢</button>
+<div id="pttTalk" aria-live="polite"></div>
 <div id="tiltNote"></div>
 
 <!-- 車手技能雷達圖及解鎖彈窗 -->
@@ -430,6 +449,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,setDoc,getDoc,addDoc,deleteDoc,collection,getDocs,query,orderBy,limit,where,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {schoolVoiceOn,otherPlayerIds,peerDiff,isPolitePeer,voiceSignalForMe,shouldSendAudio,voiceStatusText,pttLabel} from './voice-room.js';
 const $=id=>document.getElementById(id);
 
 /* ===== 自動比例縮放（解決手機瀏覽器頂部網址列導致選單上下被切問題） ===== */
@@ -948,7 +968,7 @@ let mySessionId='';
 const label=()=>user.type==='student'?`${GNAME[user.grade]}年級 ${user.cls}班 ${user.no}號`:user.type==='guest'?'訪客（成績不會記錄）':'老師（不計入報告）';
 const shortName=()=>user.type==='student'?`${user.grade}${user.cls}(${user.no})`:user.type==='guest'?'訪客':'老師';
 const ALL_SCR=['sLogin','sMenu','sResult','sTrack','sRoute','sLb','sRp','sAdmin','sMpLobby','sMpWait','sRec'];
-const show=id=>{for(const s of ALL_SCR)$(s).classList.toggle('on',s===id);$('hud').style.display=id?'none':'block';$('fsBtn').style.display=(id&&!isStandaloneMode())?'block':'none';requestAnimationFrame(fitAllCards);if(id&&screenWantsMenu(id))startMenuMusic()};
+const show=id=>{for(const s of ALL_SCR)$(s).classList.toggle('on',s===id);$('hud').style.display=id?'none':'block';$('fsBtn').style.display=(id&&!isStandaloneMode())?'block':'none';requestAnimationFrame(fitAllCards);if(id&&screenWantsMenu(id))startMenuMusic();updateVoiceUi()};
 
 /* ===== 登入 ===== */
 let selGr=null, selCls=null, selNo=null;
@@ -965,7 +985,7 @@ function chk(){$('goLogin').disabled=!(selGr&&selCls&&selNo)}
 $('goLogin').onclick=()=>login({grade:selGr,cls:selCls,no:selNo,type:'student'});
 $('guestBtn').onclick=()=>login({cls:'訪客',no:0,type:'guest'});
 $('homeLbBtn').onclick=()=>{window._lbFrom='sLogin';openLb()};
-$('teachBtn').onclick=()=>{user={cls:'老師',no:0,type:'teacher'};show('sAdmin')};
+$('teachBtn').onclick=()=>{user={cls:'老師',no:0,type:'teacher'};show('sAdmin');ensureMqtt().catch(()=>{voice.readErr=true;voice.loaded=true;updateVoiceUi()});setTimeout(()=>{if(!voice.schoolTs){voice.loaded=true;updateVoiceUi()}},2000)};
 $('adBack').onclick=()=>show('sLogin');
 $('adLb').onclick=()=>{window._lbFrom='sAdmin';openLb()};
 $('adRp').onclick=()=>openRp();
@@ -1251,8 +1271,10 @@ function ensureMqtt(){
 }
 function setupMqttHandlers(c){
   c.subscribe(TOPIC_PREFIX+'directory/+');
+  c.subscribe(TOPIC_PREFIX+'school/voice');
   c.on('message',(topic,payload)=>{
     let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
+    if(topic===TOPIC_PREFIX+'school/voice'){applySchoolPacket(msg);return}
     if(topic.startsWith(TOPIC_PREFIX+'directory/')){
       const code=topic.split('/').pop();
       if(msg&&msg.state==='waiting'&&Date.now()-msg.ts<45000)mpBrowseRooms[code]=msg;else delete mpBrowseRooms[code];
@@ -1271,13 +1293,16 @@ function broadcastRoomState(){
 }
 function handleRoomPacket(msg){
   if(!msg)return;
+  if(typeof msg.t==='string'&&msg.t.startsWith('v-')){onVoicePacket(msg);return}
   if(msg.t==='join'&&mpState.isHost&&mpState.roomData){
     const pMap=mpState.roomData.players||{};
-    if(mpState.roomData.state==='waiting'&&(Object.keys(pMap).length<4||pMap[msg.p.id])){pMap[msg.p.id]=msg.p;broadcastRoomState();renderWaitRoom(mpState.roomData)}
+    if(mpState.roomData.state==='waiting'&&(Object.keys(pMap).length<4||pMap[msg.p.id])){pMap[msg.p.id]=msg.p;broadcastRoomState();renderWaitRoom(mpState.roomData);syncVoicePeers()}
   }else if(msg.t==='leave'&&mpState.isHost&&mpState.roomData){
-    if(mpState.roomData.players&&mpState.roomData.players[msg.id]){delete mpState.roomData.players[msg.id];broadcastRoomState();renderWaitRoom(mpState.roomData)}
+    if(mpState.roomData.players&&mpState.roomData.players[msg.id]){delete mpState.roomData.players[msg.id];broadcastRoomState();renderWaitRoom(mpState.roomData);syncVoicePeers()}
   }else if(msg.t==='state'&&msg.room){
+    if(mpState.isHost)return;
     mpState.roomData=msg.room;
+    syncVoicePeers();
     if($('sMpWait').classList.contains('on')){renderWaitRoom(msg.room);if(msg.room.state==='racing'&&(!race||race.state==='done'||race.state==='quit'))startMpRaceFromRoom(msg.room)}
   }else if(msg.t==='pos'&&race&&mpState.active){
     if(msg.id===mySessionId)return;
@@ -1352,7 +1377,7 @@ async function joinRoomByCode(code){
 }
 function enterWaitRoom(code,isHost){
   $('waitCode').textContent=code;$('hostControls').classList.toggle('hidden',!isHost);$('guestControls').classList.toggle('hidden',isHost);
-  if(mpState.roomData)renderWaitRoom(mpState.roomData);show('sMpWait');
+  if(mpState.roomData)renderWaitRoom(mpState.roomData);$('mpErr').textContent='';show('sMpWait');syncVoicePeers();
 }
 function renderWaitRoom(d){
   const [sc,ri]=(d.track||'meadow-0').split('-'), rName=ROUTES[sc]&&ROUTES[sc][+ri]?ROUTES[sc][+ri].name:'經典彎道';
@@ -1377,6 +1402,7 @@ function renderWaitRoom(d){
 }
 $('btnLeaveRoom').onclick=()=>{leaveMpRoom();showMenu()};
 function leaveMpRoom(){
+  teardownVoice();
   clearInterval(mpState.hbTimer);mpState.hbTimer=null;
   if(mqClient&&mpState.code){
     if(mpState.isHost)mqClient.publish(TOPIC_PREFIX+'directory/'+mpState.code,JSON.stringify({state:'closed',ts:0}),{qos:0,retain:true});
@@ -1385,7 +1411,7 @@ function leaveMpRoom(){
   }mpState.code='';mpState.active=false;mpState.roomData=null;
 }
 $('btnHostStart').onclick=()=>{if(!mpState.code||!mpState.roomData)return;mpState.roomData.state='racing';broadcastRoomState();startMpRaceFromRoom(mpState.roomData)};
-function startMpRaceFromRoom(d){clearInterval(mpState.hbTimer);mpState.hbTimer=null;const [sc,ri]=(d.track||'meadow-0').split('-');selectTrack(sc,+ri||0);mpState.active=true;startRace(d)}
+function startMpRaceFromRoom(d){clearInterval(mpState.hbTimer);mpState.hbTimer=null;const [sc,ri]=(d.track||'meadow-0').split('-');selectTrack(sc,+ri||0);mpState.active=true;startRace(d);syncVoicePeers()}
 function syncMyMpPos(force=false){
   if(!mpState.active||!mpState.code||!race)return;
   const now=performance.now(),steerChg=Math.abs(race.p.steer-(mpState.lastSteer||0))>0.22;
@@ -1393,6 +1419,266 @@ function syncMyMpPos(force=false){
   mpState.lastSync=now;mpState.lastSteer=race.p.steer;
   pubRoom({t:'pos',id:mySessionId,s:+race.p.s.toFixed(2),x:+race.p.x.toFixed(2),v:+race.p.v.toFixed(1),st:+race.p.steer.toFixed(2),b:race.p.boost>0?1:0,sh:race.p.shield>0?1:0,sp:race.p.spin>0?1:0,sr:race.p.star>0?1:0,sk:race.p.shrink>0?1:0,ts:Date.now()});
 }
+
+/* ===== 🎤 同房語音：按住先出聲。只傳 WebRTC 信令，不錄音、不上傳、不入資料庫。 ===== */
+const VOICE_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const voice={schoolDoc:null,loaded:false,readErr:false,saving:false,pcs:new Map(),audio:new Map(),talkUntil:new Map(),sigChain:new Map(),early:[],holding:false,pointer:null,mic:'unknown',unlocked:false,needUnlock:false,unsub:null,talkTimer:null,gateAt:0,gateTimer:null};
+let micStream=null,pttSeq=0;
+function applySchoolPacket(msg){
+  if(!msg||typeof msg.voiceOff!=='boolean')return;
+  if(msg.ts&&voice.schoolTs&&msg.ts<voice.schoolTs)return;
+  voice.schoolTs=msg.ts||Date.now();
+  voice.loaded=true;voice.readErr=false;voice.schoolDoc={voiceOff:msg.voiceOff===true};
+  if(!schoolVoiceOn(voice.schoolDoc)){if(voice.pcs.size||voice.holding||micStream)teardownVoice()}
+  else if(mpState.code)syncVoicePeers();
+  updateVoiceUi();
+}
+function publishSchoolVoice(voiceOff){
+  const payload=JSON.stringify({voiceOff:!!voiceOff,ts:Date.now()});
+  return Promise.all(MP_BROKERS.map(url=>new Promise(resolve=>{
+    const c=window.mqtt.connect(url,{clientId:'ctv_'+Math.random().toString(36).slice(2,10),clean:true,connectTimeout:4000,reconnectPeriod:0});
+    let done=false,to=0;
+    const finish=ok=>{if(done)return;done=true;clearTimeout(to);try{c.end(true)}catch(e){}resolve(ok)};
+    to=setTimeout(()=>finish(false),4500);
+    c.on('connect',()=>{c.publish(TOPIC_PREFIX+'school/voice',payload,{qos:1,retain:true},err=>finish(!err))});
+    c.on('error',()=>finish(false));
+  })));
+}
+function sendSig(partial){
+  if(!mpState.code||!schoolVoiceOn(voice.schoolDoc))return;
+  pubRoom(Object.assign({from:mySessionId,ts:Date.now()},partial));
+}
+function teardownVoice(){
+  const had=voice.holding||micStream||voice.pcs.size||voice.audio.size;
+  pttSeq++;voice.holding=false;voice.pointer=null;clearInterval(voice.talkTimer);
+  if(had&&mpState.code&&mqClient){try{pubRoom({t:'v-hang',from:mySessionId,ts:Date.now()})}catch(e){}}
+  if(micStream){micStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});micStream=null}
+  voice.early.length=0;[...voice.pcs.keys()].forEach(closePeer);voice.talkUntil.clear();updateVoiceUi();
+}
+function closePeer(id){
+  const pc=voice.pcs.get(id);
+  if(pc){clearTimeout(pc._kick);try{pc.onnegotiationneeded=null;pc.ontrack=null;pc.onicecandidate=null;pc.close()}catch(e){}}
+  voice.pcs.delete(id);voice.talkUntil.delete(id);
+  const audio=voice.audio.get(id);
+  if(audio){try{audio.pause();audio.srcObject=null}catch(e){}audio.remove()}
+  voice.audio.delete(id);
+}
+function syncVoicePeers(){
+  if(!voice.loaded){
+    const started=voice.gateAt||(voice.gateAt=Date.now());
+    if(Date.now()-started<1600){clearTimeout(voice.gateTimer);voice.gateTimer=setTimeout(syncVoicePeers,180);ensureMqtt().catch(()=>{});updateVoiceUi();return}
+    voice.loaded=true;
+  }
+  voice.gateAt=0;
+  const schoolOn=schoolVoiceOn(voice.schoolDoc);
+  if(!mpState.code||!mpState.roomData||!schoolOn){
+    if(!schoolOn&&(voice.pcs.size||voice.holding||micStream))teardownVoice();
+    else updateVoiceUi();
+    return;
+  }
+  const diff=peerDiff([...voice.pcs.keys()],otherPlayerIds(mpState.roomData.players,mySessionId));
+  diff.remove.forEach(closePeer);diff.add.forEach(createPeer);flushEarly();updateVoiceUi();
+}
+function onVoicePacket(msg){
+  const players=mpState.roomData&&mpState.roomData.players;
+  if(voiceSignalForMe(msg,mySessionId,players)){handleVoiceSignal(msg);return}
+  if(!players&&msg&&msg.from&&msg.from!==mySessionId&&(!msg.to||msg.to===mySessionId)){voice.early.push(msg);if(voice.early.length>30)voice.early.shift()}
+}
+function flushEarly(){
+  const queued=voice.early.splice(0),players=mpState.roomData&&mpState.roomData.players;
+  for(const msg of queued)if(voiceSignalForMe(msg,mySessionId,players))handleVoiceSignal(msg);
+}
+function handleVoiceSignal(msg){
+  const id=msg.from||'_';
+  const prev=voice.sigChain.get(id)||Promise.resolve();
+  const next=prev.then(()=>applyVoiceSignal(msg)).catch(()=>{});
+  voice.sigChain.set(id,next);
+}
+async function applyVoiceSignal(msg){
+  if(!schoolVoiceOn(voice.schoolDoc)||!mpState.code)return;
+  if(msg.t==='v-talk'){if(msg.on)voice.talkUntil.set(msg.from,Date.now()+3200);else voice.talkUntil.delete(msg.from);updateVoiceUi();return}
+  if(msg.t==='v-hang'){closePeer(msg.from);updateVoiceUi();return}
+  if(msg.t==='v-ice'){const pc=voice.pcs.get(msg.from);if(pc)await addIce(pc,msg.cand);return}
+  if(msg.t!=='v-offer'&&msg.t!=='v-answer')return;
+  const desc=msg.sdp;if(!desc||!desc.type||!desc.sdp)return;
+  let pc=voice.pcs.get(msg.from);
+  if(!pc){if(msg.t!=='v-offer')return;pc=createPeer(msg.from)}
+  if(!pc||pc.connectionState==='closed')return;
+  const offerCollision=desc.type==='offer'&&(pc._makingOffer||pc.signalingState!=='stable');
+  if(!pc._polite&&offerCollision)return;
+  try{
+    if(offerCollision)await pc.setLocalDescription({type:'rollback'});
+    await pc.setRemoteDescription(desc);await flushIce(pc);
+    if(desc.type==='offer'){
+      const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+      sendSig({t:'v-answer',to:msg.from,sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+    }
+  }catch(e){recoverPeer(msg.from)}
+}
+function recoverPeer(id){
+  const pc=voice.pcs.get(id);if(!pc)return;
+  pc._fails=(pc._fails||0)+1;if(pc._fails>2)return;
+  closePeer(id);
+  setTimeout(()=>{
+    if(!mpState.code||!schoolVoiceOn(voice.schoolDoc))return;
+    const players=mpState.roomData&&mpState.roomData.players;
+    if(players&&players[id])createPeer(id);
+  },500);
+}
+async function negotiate(pc){
+  if(!pc||pc.signalingState==='closed'||pc.connectionState==='closed')return;
+  if(pc._makingOffer){pc._retry=true;return}
+  pc._makingOffer=true;
+  try{
+    const offer=await pc.createOffer();
+    if(pc.signalingState!=='stable')return;
+    await pc.setLocalDescription(offer);
+    sendSig({t:'v-offer',to:pc._remoteId,sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+  }catch(e){}
+  finally{pc._makingOffer=false;if(pc._retry){pc._retry=false;negotiate(pc)}}
+}
+async function addIce(pc,cand){
+  if(!cand||!cand.candidate)return;
+  if(!pc.remoteDescription){pc._ice.push(cand);return}
+  try{await pc.addIceCandidate(cand)}catch(e){}
+}
+async function flushIce(pc){const queued=pc._ice.splice(0);for(const c of queued){try{await pc.addIceCandidate(c)}catch(e){}}}
+function ensureAudio(id){
+  let audio=voice.audio.get(id);if(audio)return audio;
+  audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;audio.setAttribute('playsinline','');audio.setAttribute('data-voice',id);audio.volume=1;
+  audio.style.cssText='position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none';
+  document.body.appendChild(audio);voice.audio.set(id,audio);return audio;
+}
+function attachRemote(id,stream){
+  const audio=ensureAudio(id);
+  if(audio.srcObject!==stream)audio.srcObject=stream;
+  const p=audio.play();if(p&&p.catch)p.catch(()=>{voice.needUnlock=true;updateVoiceUi()});
+}
+function createPeer(remoteId){
+  if(!remoteId||remoteId===mySessionId||voice.pcs.has(remoteId))return voice.pcs.get(remoteId)||null;
+  if(typeof RTCPeerConnection!=='function')return null;
+  let pc;try{pc=new RTCPeerConnection({iceServers:VOICE_ICE})}catch(e){return null}
+  pc._remoteId=remoteId;pc._polite=isPolitePeer(mySessionId,remoteId);pc._makingOffer=false;pc._ice=[];pc._sendWanted=false;
+  voice.pcs.set(remoteId,pc);ensureAudio(remoteId);
+  try{pc.addTransceiver('audio',{direction:'recvonly'})}catch(e){}
+  pc.onicecandidate=e=>{if(e.candidate)sendSig({t:'v-ice',to:remoteId,cand:e.candidate.toJSON?e.candidate.toJSON():{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}})};
+  pc.ontrack=e=>{attachRemote(remoteId,(e.streams&&e.streams[0])||new MediaStream([e.track]))};
+  pc.onconnectionstatechange=()=>updateVoiceUi();
+  pc.oniceconnectionstatechange=()=>{updateVoiceUi();if(pc.iceConnectionState==='failed'&&!pc._restarted){pc._restarted=true;try{pc.restartIce();negotiate(pc)}catch(err){}}};
+  pc.onnegotiationneeded=()=>{if(!pc._sendWanted&&isPolitePeer(mySessionId,remoteId))return;negotiate(pc)};
+  pc._kick=setTimeout(()=>{if(voice.pcs.get(remoteId)!==pc||pc.connectionState==='closed')return;if(!pc.currentRemoteDescription&&!pc.currentLocalDescription&&!pc._makingOffer)negotiate(pc)},1800);
+  if(voice.holding&&micStream){const track=micStream.getAudioTracks()[0];if(track&&track.readyState==='live')enableSend(pc,track).catch(()=>{})}
+  if(voice.unlocked){const a=voice.audio.get(remoteId);if(a)a.play().catch(()=>{voice.needUnlock=true})}
+  return pc;
+}
+async function enableSend(pc,track){
+  if(!pc||pc.connectionState==='closed'||!track)return;
+  let tr=pc.getTransceivers()[0];
+  if(!tr)tr=pc.addTransceiver('audio',{direction:'sendrecv'});
+  pc._sendWanted=true;
+  await tr.sender.replaceTrack(track);
+  if(tr.direction==='recvonly'||tr.direction==='inactive')tr.direction='sendrecv';
+}
+function micKind(e){const n=(e&&e.name)||'',m=String((e&&e.message)||'');if(n==='NotAllowedError'||n==='PermissionDeniedError'||/denied|permission|not allowed/i.test(m))return 'denied';if(n==='SecurityError'||/insecure|secure context/i.test(m))return 'insecure';return 'unavailable'}
+async function grabMic(){
+  const md=navigator.mediaDevices;
+  try{return await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='PermissionDeniedError'||e.name==='SecurityError'))throw e;return await md.getUserMedia({audio:true,video:false})}
+}
+function unlockVoicePlayback(){
+  voice.unlocked=true;voice.needUnlock=false;
+  voice.audio.forEach(a=>{const p=a.play();if(p&&p.catch)p.catch(()=>{voice.needUnlock=true})});
+}
+async function beginPtt(){
+  if(voice.holding||!mpState.code||!schoolVoiceOn(voice.schoolDoc))return;
+  if(!window.isSecureContext){voice.mic='insecure';updateVoiceUi();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof RTCPeerConnection!=='function'){voice.mic='unavailable';updateVoiceUi();return}
+  voice.holding=true;const seq=++pttSeq;updateVoiceUi();
+  let stream;
+  try{stream=await grabMic()}
+  catch(e){
+    if(seq!==pttSeq)return;
+    voice.mic=micKind(e);voice.holding=false;clearInterval(voice.talkTimer);updateVoiceUi();return;
+  }
+  voice.mic='granted';
+  if(seq!==pttSeq||!voice.holding||!shouldSendAudio(true,schoolVoiceOn(voice.schoolDoc),true)){stream.getTracks().forEach(t=>t.stop());updateVoiceUi();return}
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  micStream=stream;
+  const track=stream.getAudioTracks()[0];
+  if(!track){voice.mic='unavailable';endPtt();return}
+  track.enabled=true;
+  sendSig({t:'v-talk',on:1});
+  clearInterval(voice.talkTimer);voice.talkTimer=setInterval(()=>{if(voice.holding)sendSig({t:'v-talk',on:1})},1200);
+  for(const pc of voice.pcs.values()){try{await enableSend(pc,track)}catch(e){}}
+  if(seq!==pttSeq||!voice.holding){endPtt();return}
+  updateVoiceUi();
+}
+function endPtt(){
+  if(!voice.holding&&!micStream)return;
+  pttSeq++;voice.holding=false;voice.pointer=null;clearInterval(voice.talkTimer);
+  if(mpState.code)sendSig({t:'v-talk',on:0});
+  const stream=micStream;micStream=null;
+  if(stream)stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  for(const pc of voice.pcs.values()){const tr=pc.getTransceivers&&pc.getTransceivers()[0];if(tr&&tr.sender)tr.sender.replaceTrack(null).catch(()=>{})}
+  updateVoiceUi();
+}
+function updateVoiceUi(){
+  const statusEl=$('voiceStatus'),pttBtn=$('pttBtn'),pttHud=$('pttHud'),pttTalk=$('pttTalk');
+  if(!statusEl&&!pttHud)return;
+  const inRoom=!!(mpState.code&&mpState.roomData),schoolOn=schoolVoiceOn(voice.schoolDoc),checking=inRoom&&!voice.loaded;
+  let connected=0;
+  for(const pc of voice.pcs.values()){if(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed')connected++}
+  const state={inRoom,schoolOn,checking,mic:voice.mic,holding:voice.holding,peers:voice.pcs.size,connected,needUnlock:voice.needUnlock&&!voice.holding};
+  if(statusEl)statusEl.textContent=inRoom?voiceStatusText(state):'按住先出聲。只有同房同學聽到，不會錄音。';
+  const label=pttLabel(state);
+  for(const el of [pttBtn,pttHud]){if(!el)continue;el.textContent=label;el.disabled=!schoolOn;el.classList.toggle('live',!!(voice.holding&&schoolOn));el.setAttribute('aria-pressed',voice.holding?'true':'false')}
+  const names=[];
+  if(mpState.roomData&&mpState.roomData.players){for(const id of voice.talkUntil.keys()){const p=mpState.roomData.players[id];if(p&&p.name)names.push(p.name)}}
+  let talk='';
+  if(inRoom&&!schoolOn)talk='老師已關閉語音';
+  else if(voice.holding&&voice.mic==='granted')talk='你講緊…';
+  else if(names.length)talk=names.join('、')+' 講緊…';
+  const waitOn=$('sMpWait')&&$('sMpWait').classList.contains('on');
+  if(pttTalk){pttTalk.textContent=talk;pttTalk.style.display=(inRoom&&!waitOn&&talk)?'block':'none'}
+  if(pttHud)pttHud.style.display=(inRoom&&schoolOn&&!waitOn)?'block':'none';
+  updateVoiceAdminBtn();
+}
+function updateVoiceAdminBtn(){
+  const b=$('adVoice'),m=$('adVoiceMsg');if(!b)return;
+  if(!voice.loaded){b.textContent='🎤 房間語音：讀取中…';return}
+  const on=schoolVoiceOn(voice.schoolDoc);
+  b.textContent=on?'🎤 房間語音：已開啟（按一下關閉）':'🎤 房間語音：已關閉（按一下開啟）';
+  if(m&&!voice.saving){
+    m.textContent=voice.readErr?'未能讀取語音設定，暫時當作開啟。關閉後全校連機都不能用咪高峰。不會錄音。':on?'學生連機時要按住先出聲。按上面個掣並輸入老師密碼，就可以關閉全校語音。不會錄音，也不會儲存聲音。':'全校連機語音已關閉。學生仍然可以比賽。按上面個掣並輸入老師密碼就可以再開。';
+  }
+}
+function bindPtt(el){
+  if(!el||el.dataset.pttBound)return;el.dataset.pttBound='1';
+  const down=e=>{if(e.button!=null&&e.button!==0)return;e.preventDefault();voice.pointer=e.pointerId;try{el.setPointerCapture(e.pointerId)}catch(err){}unlockVoicePlayback();beginPtt()};
+  const up=e=>{if(voice.pointer!=null&&e.pointerId!=null&&e.pointerId!==voice.pointer)return;e.preventDefault();endPtt()};
+  el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('touchstart',e=>{e.preventDefault()},{passive:false});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+bindPtt($('pttBtn'));bindPtt($('pttHud'));
+document.addEventListener('pointerup',e=>{if(voice.pointer!=null&&e.pointerId===voice.pointer)endPtt()});
+document.addEventListener('pointercancel',e=>{if(voice.pointer!=null&&e.pointerId===voice.pointer)endPtt()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endPtt()});
+window.addEventListener('pagehide',()=>{teardownVoice()});
+setInterval(()=>{if(!voice.talkUntil.size)return;const now=Date.now();let changed=false;for(const [id,until] of voice.talkUntil){if(until<now){voice.talkUntil.delete(id);changed=true}}if(changed)updateVoiceUi()},700);
+$('adVoice').onclick=()=>{
+  const turningOff=schoolVoiceOn(voice.schoolDoc);
+  openPwModal('🔒 房間語音',turningOff?'請輸入老師密碼，以關閉全校連機語音：':'請輸入老師密碼，以重新開啟全校連機語音：',async()=>{
+    closePwModal();voice.saving=true;$('adVoiceMsg').textContent='儲存中…';
+    try{
+      await ensureMqtt();
+      const oks=await publishSchoolVoice(turningOff);
+      if(!oks.some(Boolean))throw new Error('save');
+      applySchoolPacket({voiceOff:!!turningOff,ts:Date.now()});
+      voice.saving=false;$('adVoiceMsg').textContent=turningOff?'已關閉全校連機語音。':'已開啟全校連機語音。按住先出聲，不會錄音。';
+    }catch(e){voice.saving=false;$('adVoiceMsg').textContent='未能儲存。請檢查網絡後再試。'}
+  });
+};
 
 /* ===== 排行榜及老師報告 ===== */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
