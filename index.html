@@ -448,7 +448,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,setDoc,getDoc,addDoc,deleteDoc,collection,getDocs,query,orderBy,limit,where,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,setDoc,getDoc,addDoc,deleteDoc,collection,getDocs,query,orderBy,limit,where,startAfter,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {schoolVoiceOn,otherPlayerIds,peerDiff,isPolitePeer,voiceSignalForMe,shouldSendAudio,voiceStatusText,pttLabel} from './voice-room.js';
 const $=id=>document.getElementById(id);
 
@@ -1091,7 +1091,7 @@ function showResetConfirmStep(step){
         }));
       }catch(e){}
     }
-    rpData=null;
+    clearRaceCaches();
     $('pwBox').innerHTML=`
       <div class="text-5xl mb-2">✅</div>
       <h3 class="text-2xl font-black text-green-700">新學年資料重設完成！</h3>
@@ -1683,8 +1683,40 @@ $('adVoice').onclick=()=>{
 /* ===== 排行榜及老師報告 ===== */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ID=(g,c,n)=>`${GNAME[g]}${c}${n}`;
-async function fbRaces(max=3000){if(!FB.ok)return null;try{await fetchResetEpoch();const s=await getDocs(query(collection(FB.db,'races'),orderBy('ts','desc'),limit(max)));return s.docs.map(d=>{const x=d.data();x.ms=x.ts?x.ts.toMillis():0;return x}).filter(x=>!FB.resetMs||x.ms>FB.resetMs)}catch(e){return null}}
-async function fbPlayers(){if(!FB.ok)return null;try{await fetchResetEpoch();const s=await getDocs(query(collection(FB.db,'players'),limit(2000)));return s.docs.filter(d=>d.id!=='__SCHOOL_RESET__').map(d=>{const x=d.data();x.ms=x.ts?x.ts.toMillis():(x.resetMs||0);return x}).filter(x=>!x.resetCleared&&(!FB.resetMs||!x.ms||x.ms>FB.resetMs))}catch(e){return null}}
+const RACE_CACHE_MS=60000;
+function raceFromDoc(d){const x=d.data();x.id=d.id;x.ms=x.ts?x.ts.toMillis():0;return x}
+function racesAfterReset(list){return list.filter(x=>!FB.resetMs||x.ms>FB.resetMs)}
+let lbRaceCache=null, lbPlayerCache=null;
+function clearRaceCaches(){raceAllCache=null;lbRaceCache=null;lbPlayerCache=null;rpData=null}
+async function fbRaces(max=3000){if(!FB.ok)return null;try{
+ if(lbRaceCache&&lbRaceCache.max===max&&Date.now()-lbRaceCache.at<RACE_CACHE_MS)return lbRaceCache.rows;
+ await fetchResetEpoch();
+ if(lbRaceCache&&lbRaceCache.resetMs!==FB.resetMs)lbRaceCache=null;
+ const s=await getDocs(query(collection(FB.db,'races'),orderBy('ts','desc'),limit(max)));const rows=racesAfterReset(s.docs.map(raceFromDoc));lbRaceCache={resetMs:FB.resetMs,max,at:Date.now(),rows};return rows}catch(e){return lbRaceCache?lbRaceCache.rows:null}}
+/* 老師報告要計全部場次：首次分頁讀完 races，之後短時間用暫存，逾時只補讀新增場次。排行榜仍最多 3000 場，但切換年級／排名方式改用暫存。 */
+let raceAllCache=null;
+async function fbAllRaces(){if(!FB.ok)return null;try{
+ if(raceAllCache&&Date.now()-raceAllCache.at<RACE_CACHE_MS)return racesAfterReset([...raceAllCache.byId.values()]);
+ await fetchResetEpoch();
+ if(raceAllCache&&raceAllCache.resetMs!==FB.resetMs)raceAllCache=null;
+ if(raceAllCache&&raceAllCache.maxTs){
+  const s=await getDocs(query(collection(FB.db,'races'),where('ts','>=',raceAllCache.maxTs),orderBy('ts')));
+  s.docs.forEach(d=>{const x=raceFromDoc(d);raceAllCache.byId.set(d.id,x);if(x.ts&&(!raceAllCache.maxTs||x.ts.toMillis()>=raceAllCache.maxTs.toMillis()))raceAllCache.maxTs=x.ts});
+  raceAllCache.at=Date.now();raceAllCache.resetMs=FB.resetMs;
+  return racesAfterReset([...raceAllCache.byId.values()]);
+ }
+ const pageSize=500,byId=new Map();let cursor=null,maxTs=null;
+ for(;;){const s=await getDocs(cursor?query(collection(FB.db,'races'),orderBy('ts','desc'),startAfter(cursor),limit(pageSize)):query(collection(FB.db,'races'),orderBy('ts','desc'),limit(pageSize)));
+  for(const d of s.docs){const x=raceFromDoc(d);byId.set(d.id,x);if(x.ts&&(!maxTs||x.ts.toMillis()>maxTs.toMillis()))maxTs=x.ts}
+  if(s.docs.length<pageSize)break;cursor=s.docs[s.docs.length-1]}
+ raceAllCache={resetMs:FB.resetMs,byId,maxTs,at:Date.now()};
+ return racesAfterReset([...byId.values()])}catch(e){return raceAllCache&&raceAllCache.resetMs===FB.resetMs?racesAfterReset([...raceAllCache.byId.values()]):null}}
+async function fbPlayers(){if(!FB.ok)return null;try{
+ if(lbPlayerCache&&Date.now()-lbPlayerCache.at<RACE_CACHE_MS)return lbPlayerCache.rows;
+ await fetchResetEpoch();
+ if(lbPlayerCache&&lbPlayerCache.resetMs!==FB.resetMs)lbPlayerCache=null;
+ const s=await getDocs(query(collection(FB.db,'players'),limit(2000)));const rows=s.docs.filter(d=>d.id!=='__SCHOOL_RESET__').map(d=>{const x=d.data();x.ms=x.ts?x.ts.toMillis():(x.resetMs||0);return x}).filter(x=>!x.resetCleared&&(!FB.resetMs||!x.ms||x.ms>FB.resetMs));
+ lbPlayerCache={resetMs:FB.resetMs,at:Date.now(),rows};return rows}catch(e){return lbPlayerCache?lbPlayerCache.rows:null}}
 let lbMode='acc',lbGr=0;
 function grBtns(box,cur,fn){box.innerHTML='';[['全部',0],...GRADES.map(g=>[GNAME[g]+'年級',g])].forEach(([t,v])=>{const b=document.createElement('button');b.className='btn bg-slate-100 text-sm py-1 px-3'+(v===cur?' sel':'');b.textContent=t;b.onclick=()=>fn(v);box.appendChild(b)})}
 async function openLb(){show('sLb');$('lbBox').textContent='載入中…';await drawLb()}
@@ -1711,7 +1743,7 @@ $('lbBtn').onclick=()=>{window._lbFrom='sMenu';openLb()};
 $('lbBack').onclick=()=>{if(window._lbFrom==='sLogin')show('sLogin');else if(window._lbFrom==='sAdmin'||(user&&user.type==='teacher'&&!window._inTest))show('sAdmin');else showMenu()};
 $('lbA').onclick=()=>{lbMode='acc';drawLb()};$('lbW').onclick=()=>{lbMode='win';drawLb()};
 let rpGr=0,rpData=null;
-async function openRp(){show('sRp');$('rpBox').textContent='載入中…';const rs=await fbRaces();if(!rs){$('rpBox').textContent='暫時未能連線，請稍後再試。';return}rpData=rs;drawRp()}
+async function openRp(){show('sRp');$('rpBox').textContent='載入中…';const rs=await fbAllRaces();if(!rs){$('rpBox').textContent='暫時未能連線，請稍後再試。';return}rpData=rs;drawRp()}
 function rpStats(rs){const by={};rs.forEach(r=>{const k=ID(r.grade,r.cls,r.no);const o=by[k]=by[k]||{k,g:r.grade,c:r.cls,no:r.no,rs:[]};o.rs.push(r)});
  Object.values(by).forEach(o=>{o.rs.sort((a,b)=>a.ms-b.ms);o.n=o.rs.length;const qs=o.rs.flatMap(r=>r.qs||[]);o.q=qs.length;o.ok=qs.filter(x=>x.ok).length;o.acc=o.q?Math.round(o.ok/o.q*100):0;o.t=o.q?qs.reduce((s,x)=>s+x.t,0)/o.q:0;
   const h=Math.max(1,Math.floor(o.n/2)),f=o.rs.slice(0,h),l=o.rs.slice(-h),av=a=>a.reduce((s,r)=>s+r.acc,0)/a.length;o.imp=o.n>=2?Math.round(av(l)-av(f)):null});return Object.values(by)}
