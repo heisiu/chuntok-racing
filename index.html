@@ -1954,6 +1954,31 @@ function exhaustGlow(r=0.1, len=0.28) {
 }
 
 
+function makeHolidayHat(helmeted){
+  if(HOLIDAY!=='christmas'&&HOLIDAY!=='cny')return null;
+  const hat=new THREE.Group();
+  if(HOLIDAY==='christmas'){
+    const red=M('#dc2626',{roughness:0.55});
+    const white=M('#f8fafc',{roughness:0.62});
+    add(hat,new THREE.TorusGeometry(helmeted?0.20:0.175,0.042,8,18),white,0,0.02,0,Math.PI/2,0,0);
+    add(hat,new THREE.ConeGeometry(helmeted?0.19:0.165,helmeted?0.42:0.36,12),red,0.02,helmeted?0.22:0.19,-0.05,-0.85,0,0.22);
+    add(hat,new THREE.SphereGeometry(0.07,10,8),white,0.06,helmeted?0.40:0.34,-0.22);
+  }else{
+    const red=M('#dc2626',{roughness:0.42});
+    const gold=M('#facc15',{roughness:0.28,metalness:0.5});
+    add(hat,new THREE.SphereGeometry(helmeted?0.21:0.185,14,10,0,Math.PI*2,0,Math.PI*0.58),red,0,0.03,0);
+    add(hat,new THREE.TorusGeometry(helmeted?0.21:0.185,0.024,8,20),gold,0,0.04,0,Math.PI/2,0,0);
+    add(hat,new THREE.CylinderGeometry(0.028,0.028,0.07,8),gold,0,helmeted?0.22:0.19,0);
+    add(hat,new THREE.SphereGeometry(0.065,10,8),gold,0,helmeted?0.28:0.25,0);
+    add(hat,new THREE.BoxGeometry(0.10,0.028,0.03),gold,0.06,0.10,helmeted?0.17:0.15);
+  }
+  hat.userData.holidayHat=HOLIDAY;
+  return hat;
+}
+function attachHolidayHat(parent,x,y,z,scale=1,helmeted=false){
+  const hat=makeHolidayHat(helmeted);if(!hat)return null;
+  hat.position.set(x,y,z);hat.scale.setScalar(scale);parent.add(hat);return hat;
+}
 function addRacer(parent, kind, x=0, y=0, z=0, scale=0.7, lean=0.35) {
   const g = new THREE.Group();
   const skin = M('#f1c7a3',{roughness:0.65,metalness:0.04});
@@ -2041,6 +2066,8 @@ function addRacer(parent, kind, x=0, y=0, z=0, scale=0.7, lean=0.35) {
     add(g, new THREE.SphereGeometry(0.04, 8, 8), hairC, 0.06, hy+0.10, hz+0.04);
     add(g, new THREE.SphereGeometry(0.04, 8, 8), hairC, -0.06, hy+0.10, hz+0.04);
   }
+  const hatY=helmeted?hy+0.20:(kind==='cap'||kind==='headphone'?hy+0.17:hy+0.145);
+  attachHolidayHat(g,hx,hatY,hz-0.01,1,helmeted);
 
   g.position.set(x,y,z);
   g.scale.setScalar(scale);
@@ -2322,6 +2349,7 @@ function buildTam() {
   add(g, new THREE.BoxGeometry(0.035, 0.12, 0.035), gold, -0.16, 0.70, 0.10);
   add(g, new THREE.BoxGeometry(0.035, 0.13, 0.035), skin, -0.06, 0.72, 0.10, 0.5, 0, 0);
   add(g, new THREE.BoxGeometry(0.035, 0.14, 0.035), skin, -0.28, 0.90, 0.04, 0, 0, -0.8);
+  attachHolidayHat(g,-0.16,0.94,0.04,1.05,false);
   // green alien co-pilot
   const alien = M('#4ade80',{roughness:0.5,metalness:0.08});
   add(g, new THREE.SphereGeometry(0.14, 14, 12), alien, 0.18, 0.84, -0.02);
@@ -2465,6 +2493,7 @@ function buildChan() {
   add(g, new THREE.SphereGeometry(0.04, 8, 8), skinC, handL[0], handL[1], handL[2]);
   add(g, new THREE.SphereGeometry(0.105, 14, 12), skinC, 0, 1.74, 0.22);
   add(g, new THREE.SphereGeometry(0.11, 12, 10, 0, Math.PI*2, 0, Math.PI*0.55), hair, 0, 1.76, 0.18, 0.2, 0, 0);
+  attachHolidayHat(g,0,1.87,0.18,1.05,false);
   add(g, new THREE.BoxGeometry(0.13, 0.02, 0.03), M('#1c1917'), 0, 1.75, 0.31);
   add(g, new THREE.BoxGeometry(0.03, 0.015, 0.02), M('#444'), 0, 1.75, 0.31);
   // ding ding bell
@@ -2698,6 +2727,7 @@ function applyTOD(k){const t=TOD[k];skies.forEach(s=>{const u=s.material.uniform
 /* ===== 節日特別效果（預覽稿；裝飾放在賽道兩旁，不遮問題關口） ===== */
 const HOLIDAY_QS=new URLSearchParams(location.search);
 const PREVIEW_TOD=['day','dusk','night'].includes(HOLIDAY_QS.get('tod'))?HOLIDAY_QS.get('tod'):null;
+const PREVIEW_CLOSE=HOLIDAY_QS.get('close')==='1';
 function hkYMD(d=new Date()){
   const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
   const g=t=>+p.find(x=>x.type===t).value;return{y:g('year'),m:g('month'),d:g('day')};
@@ -3811,7 +3841,7 @@ function update(dt){const R=race;R.t+=dt;const p=R.p;R.hitCD=(R.hitCD||0)-dt;R.w
  updItems(dt);
  if(p.boost>0&&R.state==='race'){fxCv.style.opacity='1';drawSpeedLines()}else{fxCv.style.opacity='0'}
  const f=place(p.mesh,p.s,p.x,-p.steer*.3+p.spin*Math.PI*2);
- const want=p.mesh.position.clone().addScaledVector(f.t,-11).add(new THREE.Vector3(0,5.2,0));
+ const want=p.mesh.position.clone().addScaledVector(f.t,PREVIEW_CLOSE?-5.2:-11).add(new THREE.Vector3(0,PREVIEW_CLOSE?3.1:5.2,0));
  cam.position.lerp(want,1-Math.exp(-dt*6));if(R.shake>0){R.shake-=dt;cam.position.x+=(Math.random()-.5)*R.shake*2;cam.position.y+=(Math.random()-.5)*R.shake}cam.lookAt(p.mesh.position.clone().addScaledVector(f.t,9).add(new THREE.Vector3(0,1.6,0)));
  cam.fov+=((65+(p.boost>0?8:0))-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
  sun.position.copy(p.mesh.position).add(new THREE.Vector3(40,80,30));sun.target.position.copy(p.mesh.position);
