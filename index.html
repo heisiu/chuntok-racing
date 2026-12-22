@@ -171,13 +171,30 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;backgrou
 }
 #hHoliday{display:none;margin-top:2px;padding:1px 8px;border-radius:999px;background:#0f172acc;border:2px solid #ffffff88;font-size:12px;letter-spacing:.04em}
 #hHoliday.on{display:inline-block}
+#sLogin{overflow:hidden}
+#loginHolidayFx,#loginHolidayDecor{position:absolute;inset:0;pointer-events:none;z-index:0}
+#sLogin .card{position:relative;z-index:2}
+#loginHolidayTag,#loginMuteBtn{position:absolute;z-index:3;top:8px;border-radius:999px;font-weight:900;pointer-events:auto}
+#loginHolidayTag{left:10px;display:none;padding:3px 10px;background:#0f172acc;color:#fff;border:2px solid #ffffff88;font-size:13px}
+#loginHolidayTag.on{display:block}
+#loginMuteBtn{right:10px;padding:3px 10px;background:#0f172acc;color:#fff;border:2px solid #ffffff88;font-size:14px;cursor:pointer}
+#sLogin.hol-christmas{background:radial-gradient(circle at 15% 20%,#86efac55,transparent 42%),radial-gradient(circle at 88% 82%,#fecaca66,transparent 40%),linear-gradient(135deg,#0b3b2ecc,#14532dbb 50%,#1d4ed8aa)}
+#sLogin.hol-newyear{background:radial-gradient(circle at 18% 18%,#fde68a55,transparent 42%),radial-gradient(circle at 84% 80%,#c4b5fd66,transparent 40%),linear-gradient(135deg,#1e1b4bcc,#1d4ed8bb 52%,#0ea5e9aa)}
+#sLogin.hol-cny{background:radial-gradient(circle at 16% 18%,#facc1555,transparent 42%),radial-gradient(circle at 86% 84%,#fb718566,transparent 40%),linear-gradient(135deg,#7f1d1dcc,#b91c1cbb 50%,#9a3412aa)}
+.loginDeco{position:absolute;font-size:42px;filter:drop-shadow(0 4px 8px #0006);line-height:1}
+.loginDeco.sm{font-size:28px}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="fsBtn" title="切換全螢幕模式">⛶ 全螢幕</button>
 <div id="rot"><div style="font-size:64px">📱↻</div><div class="mt-3 font-bold">請將裝置打橫使用</div></div>
 
 <!-- 登入 -->
-<div id="sLogin" class="scr"><div class="card text-center">
+<div id="sLogin" class="scr">
+  <canvas id="loginHolidayFx" aria-hidden="true"></canvas>
+  <div id="loginHolidayDecor" aria-hidden="true"></div>
+  <div id="loginHolidayTag"></div>
+  <button id="loginMuteBtn" type="button" title="開關聲音">🔊</button>
+  <div class="card text-center">
   <div class="loginHeader text-center mb-2"><div class="schoolBadge"><img class="schoolLogoImg hidden" style="height:30px;width:auto;object-fit:contain;letter-spacing:0" alt="校徽"><span class="schoolLogoFallback" style="font-size:26px;letter-spacing:0">🏫</span>真鐸學校</div>
   <div class="mt-2"><h1 class="gameTitle text-5xl">🏎️ 極速乘法方程式</h1></div>
   <div class="speedLine"></div><div class="subTitle">答對乘法　衝過終點</div></div>
@@ -1110,7 +1127,7 @@ async function login(u){user=u;mySessionId=u.type==='student'?`${u.grade}${u.cls
 $('logout').onclick=()=>{leaveMpRoom();window._inTest=false;selGr=selCls=selNo=null;[...$('grBox').children,...$('clsBox').children].forEach(x=>x.classList.remove('sel'));fillNo();chk();$('resume').innerHTML='';show('sLogin')};
 async function initLogin(){
  const pr=await store.get('prefs');
- if(pr){AU.mute=!!pr.mute;$('muteBtn').textContent=AU.mute?'🔇':'🔊';
+ if(pr){AU.mute=!!pr.mute;syncMuteUi();
   if(Array.isArray(pr.tbl)){const v=pr.tbl.filter(n=>n>=2&&n<=9);if(v.length){TBL.clear();v.forEach(n=>TBL.add(n))}}renderTbl()}
  prefsOK=true;
  if(pr){if(pr.q===0)setQ(0);else setQ(1)}
@@ -2935,15 +2952,23 @@ function seqNotes(pairs){const a=[];pairs.forEach(([n,len])=>{for(let i=0;i<len;
 const XMAS_SONGS=[
   {name:'Jingle Bells',bpm:148,mel:seqNotes([[64,2],[64,2],[64,4],[64,2],[64,2],[64,4],[64,2],[67,2],[60,3],[62,1],[64,8],[65,2],[65,2],[65,3],[65,1],[65,2],[64,2],[64,2],[64,1],[64,1],[64,2],[62,2],[62,2],[64,2],[62,4],[67,4]])},
   {name:'Deck the Halls',bpm:138,mel:seqNotes([[67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[62,2],[64,2],[65,2],[62,2],[64,3],[62,1],[60,2],[59,2],[60,4],[67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[62,2],[64,2],[65,2],[62,2],[64,3],[62,1],[60,2],[59,2],[60,4]])},
-  {name:'We Wish You a Merry Christmas',bpm:126,mel:seqNotes([[67,2],[72,2],[72,1],[74,1],[72,1],[71,1],[69,2],[69,2],[69,2],[74,2],[74,1],[76,1],[74,1],[72,1],[71,2],[67,2],[67,2],[76,2],[76,1],[77,1],[76,1],[74,1],[72,2],[69,2],[67,1],[67,1],[69,2],[74,2],[71,2],[72,4]])}
+  {name:'We Wish You a Merry Christmas',bpm:126,mel:seqNotes([[67,2],[72,2],[72,1],[74,1],[72,1],[71,1],[69,2],[69,2],[69,2],[74,2],[74,1],[76,1],[74,1],[72,1],[71,2],[67,2],[67,2],[76,2],[76,1],[77,1],[76,1],[74,1],[72,2],[69,2],[67,1],[67,1],[69,2],[74,2],[71,2],[72,4]])},
+  {name:'Silent Night',bpm:96,mel:seqNotes([[67,6],[69,2],[67,4],[64,8],[67,6],[69,2],[67,4],[64,8],[74,8],[74,4],[71,12],[72,8],[72,4],[67,12],[69,8],[69,4],[72,6],[71,2],[69,4],[67,6],[69,2],[67,4],[64,8]])},
+  {name:'O Christmas Tree',bpm:112,mel:seqNotes([[60,4],[60,4],[60,4],[62,4],[64,8],[64,4],[64,4],[64,4],[62,4],[64,4],[65,4],[62,8],[62,4],[67,4],[65,4],[64,4],[62,4],[60,8],[67,4],[67,4],[67,4],[69,4],[71,8],[71,4],[69,4],[67,4],[65,4],[64,8]])},
+  {name:'Joy to the World',bpm:112,mel:seqNotes([[72,4],[71,4],[69,4],[67,6],[65,2],[64,4],[62,4],[60,8],[67,4],[69,6],[69,2],[71,6],[71,2],[72,8],[72,4],[72,4],[71,4],[69,4],[67,4],[67,4],[65,4],[64,4],[72,4],[71,4],[69,4],[67,8]])},
+  {name:'The First Noel',bpm:108,mel:seqNotes([[64,4],[62,4],[60,6],[62,2],[64,4],[65,4],[67,8],[69,4],[67,4],[65,4],[64,4],[62,8],[64,4],[62,4],[60,6],[62,2],[64,4],[65,4],[67,8],[72,4],[71,4],[69,4],[67,4],[69,4],[67,4],[65,4],[64,8]])}
 ];
 const NY_SONGS=[
   {name:'Auld Lang Syne',bpm:108,mel:seqNotes([[60,2],[65,3],[65,1],[65,2],[69,2],[67,3],[65,1],[67,2],[69,2],[65,3],[65,1],[69,2],[72,2],[74,6],[74,2],[72,3],[69,1],[69,2],[65,2],[67,3],[65,1],[67,2],[69,2],[65,3],[62,1],[62,2],[60,2],[65,6]])},
-  {name:'新年前夕倒數',bpm:120,mel:seqNotes([[67,2],[67,2],[69,2],[67,2],[72,2],[71,4],[67,2],[67,2],[69,2],[67,2],[74,2],[72,4],[67,2],[67,2],[79,2],[76,2],[72,2],[71,2],[69,4],[77,2],[77,2],[76,2],[72,2],[74,2],[72,6]])}
+  {name:'藍色多瑙河',bpm:132,mel:seqNotes([[62,4],[66,4],[69,4],[69,8],[69,4],[74,4],[74,8],[73,4],[73,8],[62,4],[66,4],[69,4],[69,8],[69,4],[74,4],[74,8],[76,4],[76,8],[71,4],[74,4],[73,4],[71,4],[69,8],[67,4],[66,4],[64,4],[62,8]])},
+  {name:'拉德茨基進行曲',bpm:120,mel:seqNotes([[62,2],[62,2],[62,2],[69,4],[62,2],[62,2],[62,2],[69,4],[62,2],[64,2],[66,2],[67,2],[69,8],[71,2],[69,2],[67,2],[66,2],[64,4],[62,4],[69,8],[62,2],[62,2],[62,2],[69,4],[64,2],[66,2],[67,2],[69,2],[71,8]])},
+  {name:'歡樂頌',bpm:116,mel:seqNotes([[64,4],[64,4],[65,4],[67,4],[67,4],[65,4],[64,4],[62,4],[60,4],[60,4],[62,4],[64,4],[64,6],[62,2],[62,8],[64,4],[64,4],[65,4],[67,4],[67,4],[65,4],[64,4],[62,4],[60,4],[60,4],[62,4],[64,4],[62,6],[60,2],[60,8]])}
 ];
 const CNY_SONGS=[
   {name:'新年好',bpm:124,mel:seqNotes([[60,2],[60,2],[60,2],[55,2],[57,2],[57,2],[57,2],[52,2],[60,2],[60,2],[57,2],[57,2],[55,4],[55,2],[55,2],[60,2],[60,2],[60,2],[55,2],[57,2],[57,2],[57,2],[52,2],[60,2],[64,2],[67,2],[67,2],[65,2],[64,2],[62,2],[60,4]])},
-  {name:'賀年鑼鼓調',bpm:132,mel:seqNotes([[67,2],[69,2],[72,2],[74,2],[76,4],[74,2],[72,2],[69,2],[67,2],[64,2],[67,4],[67,2],[69,2],[72,2],[76,2],[79,4],[76,2],[74,2],[72,2],[69,2],[67,2],[64,2],[60,4]])}
+  {name:'茉莉花',bpm:100,mel:seqNotes([[64,4],[64,2],[67,2],[69,4],[72,4],[69,4],[67,8],[64,4],[67,4],[69,4],[67,4],[64,4],[62,4],[64,8],[67,4],[69,4],[72,4],[69,4],[67,4],[64,4],[62,4],[64,8],[62,4],[64,4],[62,4],[57,4],[60,8]])},
+  {name:'鳳陽花鼓',bpm:118,mel:seqNotes([[67,4],[67,4],[69,4],[67,4],[64,8],[62,4],[64,4],[67,8],[69,4],[67,4],[64,4],[62,4],[60,8],[62,4],[64,4],[67,4],[64,4],[62,4],[60,4],[62,8],[67,4],[69,4],[72,4],[69,4],[67,8]])},
+  {name:'紫竹調',bpm:108,mel:seqNotes([[64,4],[67,4],[69,4],[72,4],[69,4],[67,8],[64,4],[67,4],[64,4],[62,4],[60,8],[62,4],[64,4],[67,4],[64,4],[62,8],[64,4],[67,4],[69,4],[67,4],[64,4],[62,4],[64,8]])}
 ];
 function holidaySongs(){return HOLIDAY==='christmas'?XMAS_SONGS:HOLIDAY==='newyear'?NY_SONGS:HOLIDAY==='cny'?CNY_SONGS:null}
 function playHolidayBeat(S,s,t){
@@ -2967,6 +2992,56 @@ function playHolidayBeat(S,s,t){
   }
 }
 function holidayMusGain(){return AU.mode==='menu'?0.2:0.24}
+
+const loginFx={cv:null,ctx:null,parts:[],t:0};
+function applyLoginHoliday(){
+  const scr=$('sLogin'),tag=$('loginHolidayTag'),decor=$('loginHolidayDecor'),cv=$('loginHolidayFx');
+  if(!scr)return;
+  scr.classList.remove('hol-christmas','hol-newyear','hol-cny');
+  if(decor)decor.innerHTML='';
+  loginFx.parts=[];
+  if(!HOLIDAY){if(tag){tag.textContent='';tag.classList.remove('on')}if(cv)cv.style.display='none';return}
+  scr.classList.add('hol-'+HOLIDAY);
+  if(tag){tag.textContent=holidayLabel();tag.classList.add('on')}
+  if(cv)cv.style.display='block';
+  const bits=HOLIDAY==='christmas'?[['🎄',6,78],['🎁',88,76],['⭐',8,18],['🔔',90,16]]:
+    HOLIDAY==='newyear'?[['🎆',7,74],['✨',90,72],['🎊',8,16],['🥂',89,18]]:
+    [['🏮',6,72],['🏮',90,70],['🧧',8,16],['🦁',88,18]];
+  bits.forEach(([ico,x,y],i)=>{const d=document.createElement('div');d.className='loginDeco'+(i>1?' sm':'');d.textContent=ico;d.style.left=x+'%';d.style.top=y+'%';decor.appendChild(d)});
+  const n=HOLIDAY==='christmas'?70:54;
+  for(let i=0;i<n;i++)loginFx.parts.push({x:Math.random(),y:Math.random(),s:HOLIDAY==='christmas'?2+Math.random()*3:3+Math.random()*4,v:.04+Math.random()*.08,w:Math.random()*6,c:loginPartColor(i)});
+  loginFx.cv=cv;loginFx.ctx=cv?cv.getContext('2d'):null;
+}
+function loginPartColor(i){
+  if(HOLIDAY==='christmas')return'#ffffff';
+  if(HOLIDAY==='cny')return['#facc15','#ef4444','#fb923c','#fde68a'][i%4];
+  return['#fde047','#38bdf8','#c084fc','#fb7185','#f8fafc'][i%5];
+}
+function updateLoginHoliday(dt){
+  const scr=$('sLogin');if(!HOLIDAY||!scr||!scr.classList.contains('on')||!loginFx.ctx)return;
+  const cv=loginFx.cv,ctx=loginFx.ctx,w=innerWidth,h=innerHeight;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  ctx.clearRect(0,0,w,h);
+  const card=scr.querySelector('.card'),r=card?card.getBoundingClientRect():null;
+  loginFx.t+=dt;
+  loginFx.parts.forEach(p=>{
+    p.y+=p.v*dt;p.x+=Math.sin(loginFx.t+p.w)*dt*.03;
+    if(p.y>1.05){p.y=-.05;p.x=Math.random()}
+    const x=p.x*w,y=p.y*h;
+    if(r&&x>r.left-6&&x<r.right+6&&y>r.top-6&&y<r.bottom+6)return;
+    ctx.globalAlpha=HOLIDAY==='christmas'?.9:.85;
+    ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fill();
+  });
+  if(HOLIDAY==='newyear'&&Math.random()<dt*1.4){
+    const x=Math.random()*w,y=40+Math.random()*h*.28;
+    if(!(r&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom)){
+      ctx.globalAlpha=.9;ctx.fillStyle=['#fde047','#38bdf8','#f472b6','#a78bfa'][(Math.random()*4)|0];
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2;ctx.beginPath();ctx.arc(x+Math.cos(a)*16,y+Math.sin(a)*16,2.4,0,Math.PI*2);ctx.fill()}
+    }
+  }
+  ctx.globalAlpha=1;
+}
 
 
 /* ===== 音樂及聲效 ===== */
@@ -3109,7 +3184,7 @@ function musArm(){
   AU.timer=setInterval(()=>{
     try{
       if(!AU.ctx)return;
-      if(AU.next<AU.ctx.currentTime-.4){AU.next=AU.ctx.currentTime+.05;AU.step=0}
+      if(AU.next<AU.ctx.currentTime-.4){AU.next=AU.ctx.currentTime+.05;if(!holidaySongs())AU.step=0}
       const hs=typeof holidaySongs==='function'?holidaySongs():null;
       const menu=AU.mode==='menu';
       const list=hs||(menu?MENU_SONGS:RACE_SONGS);
@@ -3138,17 +3213,27 @@ function musStart(){
 }
 function startMenuMusic(){
   if(!AU.heard)return;
+  const hs=holidaySongs();
+  if(hs&&AU.timer){AU.mode='menu';setMusGain(holidayMusGain());return}
   if(AU.mode==='menu'&&AU.timer)return;
   AU.mode='menu';
   musRestart();
-  setMusGain(holidaySongs()?holidayMusGain():0.26);
+  setMusGain(hs?holidayMusGain():0.26);
 }
 function startRaceMusic(){
-  AU.heard=true;AU.mode='race';
+  AU.heard=true;
+  const hs=holidaySongs();
+  if(hs&&AU.timer){
+    AU.mode='race';
+    setMusGain(holidayMusGain());
+    showSongToast(hs[AU.holidaySong%hs.length].name);
+    return;
+  }
+  AU.mode='race';
   AU.raceSong=(AU.raceSong+1)%RACE_SONGS.length;
   musRestart();
-  setMusGain(holidaySongs()?holidayMusGain():0.35);
-  const hs=holidaySongs();if(hs)showSongToast(hs[AU.holidaySong%hs.length].name);
+  setMusGain(hs?holidayMusGain():0.35);
+  if(hs)showSongToast(hs[AU.holidaySong%hs.length].name);
 }
 function musRestart(){musStop();musArm()}
 function showSongToast(name){
@@ -3172,12 +3257,16 @@ function onUserGesture(){
   if(first||!AU.timer){const id=currentScreen();if(id&&screenWantsMenu(id))startMenuMusic()}
 }
 addEventListener('pointerdown',onUserGesture,{capture:true,passive:true});
+addEventListener('keydown',onUserGesture,{capture:true,passive:true});
 const SP=90,spPos=new Float32Array(SP*3).fill(-999),spVel=new Float32Array(SP*3),spLife=new Float32Array(SP);
 const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
 const sparks=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xffb030,size:.4,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;scene.add(sparks);
 function burst(pos,n=30){for(let i=0,k=0;i<SP&&k<n;i++)if(spLife[i]<=0){spLife[i]=.4+Math.random()*.4;spPos.set([pos.x,pos.y+.8,pos.z],i*3);spVel.set([(Math.random()-.5)*14,Math.random()*8+2,(Math.random()-.5)*14],i*3);k++}}
 function updSparks(dt){for(let i=0;i<SP;i++)if(spLife[i]>0){spLife[i]-=dt;spVel[i*3+1]-=25*dt;for(let j=0;j<3;j++)spPos[i*3+j]+=spVel[i*3+j]*dt;if(spLife[i]<=0)spPos[i*3+1]=-999}spGeo.attributes.position.needsUpdate=true}
-$('muteBtn').onclick=()=>{AU.mute=!AU.mute;$('muteBtn').textContent=AU.mute?'🔇':'🔊';if(AU.master)AU.master.gain.value=AU.mute?0:.8;savePrefs()};
+function syncMuteUi(){const t=AU.mute?'🔇':'🔊';if($('muteBtn'))$('muteBtn').textContent=t;if($('loginMuteBtn'))$('loginMuteBtn').textContent=t}
+function toggleMute(){AU.mute=!AU.mute;syncMuteUi();if(AU.master)AU.master.gain.value=AU.mute?0:.8;savePrefs()}
+$('muteBtn').onclick=toggleMute;
+if($('loginMuteBtn'))$('loginMuteBtn').onclick=toggleMute;
 
 /* ===== Mario Kart 7 款道具系統 ＋ 彩光問號箱 [?] ＋ 名次平衡機制 ===== */
 const MK_ITEMS={
@@ -3880,9 +3969,11 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta
  else{idle+=dt*.05;const f=frame(idle*L*.3);cam.position.copy(f.p).add(new THREE.Vector3(0,30,0)).addScaledVector(f.r,60);cam.lookAt(f.p);sun.position.set(f.p.x+40,80,f.p.z+30);sun.target.position.copy(f.p)}
  animExclusiveKarts(dt);
  if(typeof updateHoliday==='function')updateHoliday(dt);
+ if(typeof updateLoginHoliday==='function')updateLoginHoliday(dt);
  skies.forEach(s=>s.position.copy(cam.position));stars.position.copy(cam.position);renderer.render(scene,cam)}
 const _selectTrack=selectTrack;
 selectTrack=function(sc,ri=0){_selectTrack(sc,ri);rebuildHoliday()};
 rebuildHoliday();
+if(typeof applyLoginHoliday==='function')applyLoginHoliday();
 setQ(1);loop();initLogin();
 </script></body></html>
