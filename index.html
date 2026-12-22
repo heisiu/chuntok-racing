@@ -3320,6 +3320,57 @@ const mysteryBoxTex=cvTex(g=>{
 });
 const itemGeo=new THREE.BoxGeometry(1.85,1.85,1.85);
 let heldItem=null, itemRolling=false, rollTimer=null;
+function giftFaceTex(kind){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+  if(kind==='cny'){
+    g.fillStyle='#b91c1c';g.fillRect(0,0,256,256);
+    g.strokeStyle='#facc15';g.lineWidth=16;g.strokeRect(10,10,236,236);
+    g.fillStyle='#facc15';g.fillRect(112,0,32,256);g.fillRect(0,112,256,32);
+    g.fillStyle='#7f1d1d';g.fillRect(48,48,160,160);
+    g.strokeStyle='#facc15';g.lineWidth=10;g.strokeRect(52,52,152,152);
+    g.fillStyle='#fde047';g.font='900 118px "PingFang HK","Microsoft JhengHei",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';g.fillText('吉',128,136);
+  }else{
+    g.fillStyle='#15803d';g.fillRect(0,0,256,256);
+    g.fillStyle='#dc2626';g.fillRect(108,0,40,256);g.fillRect(0,108,256,40);
+    g.strokeStyle='#fecaca';g.lineWidth=8;g.strokeRect(8,8,240,240);
+  }
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeHolidayItemBox(){
+  if(HOLIDAY!=='christmas'&&HOLIDAY!=='cny'){
+    return new THREE.Mesh(itemGeo,new THREE.MeshBasicMaterial({map:mysteryBoxTex,transparent:true,opacity:.94}));
+  }
+  const g=new THREE.Group();
+  const cny=HOLIDAY==='cny';
+  const body=cny?'#b91c1c':'#15803d';
+  const ribbon=cny?'#facc15':'#dc2626';
+  const face=giftFaceTex(HOLIDAY);
+  const side=new THREE.MeshStandardMaterial({color:body,roughness:.45});
+  const front=new THREE.MeshStandardMaterial({map:face,roughness:.4});
+  const box=new THREE.Mesh(itemGeo,[side,side,side,side,front,front]);
+  g.add(box);
+  const band=new THREE.MeshStandardMaterial({color:ribbon,roughness:.35,metalness:cny?.35:.08});
+  const v=new THREE.Mesh(new THREE.BoxGeometry(cny?.16:.28,1.92,cny?.16:.28),band);g.add(v);
+  const h=new THREE.Mesh(new THREE.BoxGeometry(1.92,cny?.16:.28,cny?.16:.28),band);g.add(h);
+  if(cny){
+    const ji=document.createElement('canvas');ji.width=ji.height=256;const jg=ji.getContext('2d');
+    jg.clearRect(0,0,256,256);
+    jg.fillStyle='#fde047';jg.font='900 200px "PingFang HK","Microsoft JhengHei",sans-serif';
+    jg.textAlign='center';jg.textBaseline='middle';jg.fillText('吉',128,140);
+    const jt=new THREE.CanvasTexture(ji);jt.colorSpace=THREE.SRGBColorSpace;
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.35),new THREE.MeshBasicMaterial({map:jt,transparent:true}));
+    label.position.z=.96;g.add(label);
+  }
+  const bow=new THREE.Group();
+  const loopL=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),band);loopL.scale.set(1.3,.7,.55);loopL.position.set(-.28,.08,0);
+  const loopR=loopL.clone();loopR.position.x=.28;
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),band);
+  bow.add(loopL,loopR,knot);bow.position.y=1.05;g.add(bow);
+  g.userData.faceCam=cny;
+  g.userData.holidayBox=HOLIDAY;
+  return g;
+}
 
 function attachShield(pm){
   const sh=new THREE.Mesh(new THREE.SphereGeometry(2.8,20,14),new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.28,depthWrite:false}));
@@ -3336,7 +3387,7 @@ function mkItems(pm){
   for(let i=0;i<GPL;i++){
     const sBase=(gateOff[i]+L/GPL*.48)%L;
     LANES.forEach(laneX=>{
-      const m=new THREE.Mesh(itemGeo,new THREE.MeshBasicMaterial({map:mysteryBoxTex,transparent:true,opacity:.94}));
+      const m=makeHolidayItemBox();
       scene.add(m);cars.push(m);
       out.push({sBase,x:laneX,m,cd:0});
     });
@@ -3517,7 +3568,12 @@ function updItems(dt){
     if(it.m.visible){
       place(it.m,bestS,it.x);
       it.m.position.y=1.6+Math.sin(tm+it.sBase)*.25;
-      it.m.rotation.y+=dt*2.4;it.m.rotation.x+=dt*1.1;
+      if(it.m.userData&&it.m.userData.faceCam){
+        it.m.rotation.x=0;it.m.rotation.z=0;
+        it.m.rotation.y=Math.atan2(cam.position.x-it.m.position.x,cam.position.z-it.m.position.z);
+      }else{
+        it.m.rotation.y+=dt*2.4;it.m.rotation.x+=dt*1.1;
+      }
     }
     if(R.state!=='race')return;
     for(const r of allRacers){
