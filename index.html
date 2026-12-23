@@ -3078,7 +3078,7 @@ function updateLoginHoliday(dt){
 const AU={ctx:null,mute:false,timer:null,heard:false,mode:null,menuSong:0,raceSong:0,holidaySong:0};const hz=m=>440*Math.pow(2,(m-69)/12);
 function aInit(){if(!AU.ctx){const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
   AU.master=C.createGain();AU.master.gain.value=AU.mute?0:.8;AU.master.connect(C.destination);
-  AU.mus=C.createGain();AU.mus.gain.value=.70;AU.mus.connect(AU.master);AU.sfx=C.createGain();AU.sfx.gain.value=.7;AU.sfx.connect(AU.master);
+  AU.mus=C.createGain();AU.mus.gain.value=.58;AU.mus.connect(AU.master);AU.sfx=C.createGain();AU.sfx.gain.value=.7;AU.sfx.connect(AU.master);
   const b=C.createBuffer(1,C.sampleRate,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
   AU.eo=C.createOscillator();AU.eo.type='sawtooth';AU.eo.frequency.value=60;AU.ef=C.createBiquadFilter();AU.ef.type='lowpass';AU.ef.frequency.value=700;
   AU.eg=C.createGain();AU.eg.gain.value=0;AU.eo.connect(AU.ef).connect(AU.eg).connect(AU.sfx);AU.eo.start()}
@@ -3239,7 +3239,7 @@ function musArm(){
 function musStart(){
   if(AU.mode!=='menu'&&AU.mode!=='race')AU.mode='race';
   musArm();
-  setMusGain(holidaySongs()?holidayMusGain():(AU.mode==='menu'?0.52:0.70));
+  setMusGain(holidaySongs()?holidayMusGain():(AU.mode==='menu'?0.52:0.58));
 }
 function startMenuMusic(){
   if(!AU.heard)return;
@@ -3262,7 +3262,7 @@ function startRaceMusic(){
   AU.mode='race';
   AU.raceSong=(AU.raceSong+1)%RACE_SONGS.length;
   musRestart();
-  setMusGain(hs?holidayMusGain():0.70);
+  setMusGain(hs?holidayMusGain():0.58);
   if(hs)showSongToast(hs[AU.holidaySong%hs.length].name);
 }
 function musRestart(){musStop();musArm()}
