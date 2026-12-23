@@ -1844,7 +1844,7 @@ function noiseTex(base,cols,rep){const t=cvTex(g=>{g.fillStyle=base;g.fillRect(0
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshStandardMaterial({color:0xffffff,map:noiseTex('#5fae3e',['#7fcf55','#3f8a2a','#9be06a','#4c9a33'],120),roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
 
-let curve, L=1;const W=16, LANES=[-W/3,0,W/3];
+let curve, L=1;const W=16, LANES=[-W/3,0,W/3];var routePlay=null;
 function frame(s){const u=((s%L)+L)%L/L,p=curve.getPointAt(u),t=curve.getTangentAt(u);return{p,t,r:new THREE.Vector3(-t.z,0,t.x)}}
 function ribbon(a,b,y,cf,N=700){const pos=[],col=[],c=new THREE.Color();
  for(let i=0;i<N;i++){const f0=frame(i/N*L),f1=frame((i+1)/N*L);cf(i,c);
@@ -2667,7 +2667,7 @@ const ROUTES={
   {name:'潮汐雙彎',desc:'花生形路線。有濕沙，捷徑要答多 2 條問題',pts:ring(18,a=>{const r=108+42*Math.cos(a*2);return[r*1.28,r*.92]})}],
  snow:[{name:'冰湖圓環',desc:'接近正圓。有冰面同雪堆，另有加速雪環',pts:ring(16,()=>[148,148])},
   {name:'雪橇之字',desc:'連續之字彎。有雪堆，捷徑要答多 3 條問題',pts:[[-120,-82],[120,-82],[120,-48],[-24,-48],[-24,-14],[120,-14],[120,20],[-24,20],[-24,54],[120,54],[120,88],[-120,88]]},
-  {name:'松林水滴',desc:'水滴形路線。有冰面，捷徑要答多 2 條問題',pts:ring(20,a=>{const k=(0.5+0.5*Math.cos(a));const r=42+138*k*k;return[r*1.02,r]})}]};
+  {name:'松林水滴',desc:'水滴形路線。有冰面，捷徑要答多 2 條問題',pts:[[175,10],[155,60],[115,100],[60,112],[5,95],[-45,55],[-62,8],[-48,-28],[-5,-48],[35,-30],[55,-70],[100,-108],[150,-85],[185,-35]]}]};
 function mkCurve(P){return new THREE.CatmullRomCurve3(P.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal')}
 function setCurve(P){curve=mkCurve(P);L=curve.getLength();gateOff=[...Array(GPL)].map((_,i)=>L*(i+.6)/GPL)}
 function buildMeadow(){scene.add(ground.clone());
@@ -2782,6 +2782,7 @@ function mmBuild(){const P=[];for(let i=0;i<=240;i++)P.push(frame(i/240*L).p);co
  mmT={x0,z0,sc,ox:(150-(x1-x0)*sc)/2,oz:(150-(z1-z0)*sc)/2};const c=document.createElement('canvas');c.width=c.height=300;const g=c.getContext('2d');g.scale(2,2);g.lineJoin=g.lineCap='round';
  const path=()=>{g.beginPath();P.forEach((p,i)=>{const[x,y]=toMM(p);i?g.lineTo(x,y):g.moveTo(x,y)})};
  path();g.strokeStyle='#ffffffdd';g.lineWidth=9;g.stroke();path();g.strokeStyle='#334155';g.lineWidth=5;g.stroke();
+ if(routePlay&&routePlay.short){const a=toMM(routePlay.short.a),b=toMM(routePlay.short.b);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.strokeStyle='#f59e0b';g.lineWidth=4;g.stroke()}
  const[sx,sy]=toMM(frame(0).p);g.fillStyle='#ef4444';g.fillRect(sx-3,sy-3,6,6);mmBg=c}
 function mmDraw(){if(!race||!mmT)return;mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,300,300);mx.drawImage(mmBg,0,0);mx.setTransform(2,0,0,2,0,0);
  const dot=(o,r,c,sc,lw)=>{const[x,y]=toMM(o.position);mx.beginPath();mx.arc(x,y,r,0,7);mx.fillStyle=c;mx.fill();mx.lineWidth=lw;mx.strokeStyle=sc;mx.stroke()};
@@ -3884,20 +3885,19 @@ $('readBtn').onclick=()=>{
 
 /* ===== 新路線玩法：固定陷阱、加速墊、要答加題的捷徑。只用於沙灘／冰雪，連機維持原樣。 ===== */
 const ROUTE_PLAY={
- 'beach-0':{traps:[{kind:'sand',u:.20,x:-3.3,half:2.2,len:11},{kind:'crab',u:.64,x:3.1,half:2.1,len:8},{kind:'sand',u:.80,x:.2,half:1.9,len:9}],
-  pads:[{kind:'tide',u:.27,x:4.0,half:1.9,len:7}],shortcut:{enterU:.38,exitU:.49,side:1,extra:3,name:'海灣捷徑'}},
+ 'beach-0':{traps:[{kind:'sand',u:.20,x:-3.3,half:2.2,len:11},{kind:'crab',u:.46,x:3.1,half:2.1,len:8},{kind:'sand',u:.80,x:.2,half:1.9,len:9}],
+  pads:[{kind:'tide',u:.27,x:4.0,half:1.9,len:7}],shortcut:{enterU:.54,exitU:.70,extra:3,name:'海灣捷徑'}},
  'beach-1':{traps:[{kind:'sand',u:.18,x:3.2,half:2.2,len:10},{kind:'crab',u:.46,x:-3.0,half:2.1,len:8},{kind:'sand',u:.74,x:0,half:1.8,len:9}],
   pads:[{kind:'tide',u:.58,x:-4.1,half:1.9,len:7}]},
  'beach-2':{traps:[{kind:'sand',u:.22,x:-3.2,half:2.2,len:10},{kind:'crab',u:.70,x:3.0,half:2.1,len:8}],
-  pads:[{kind:'tide',u:.56,x:4.0,half:1.9,len:7}],shortcut:{enterU:.38,exitU:.49,side:-1,extra:2,name:'潮汐捷徑'}},
+  pads:[{kind:'tide',u:.56,x:4.0,half:1.9,len:7}],shortcut:{enterU:.94,exitU:.10,extra:2,name:'潮汐捷徑'}},
  'snow-0':{traps:[{kind:'ice',u:.19,x:-3.2,half:2.3,len:12},{kind:'snow',u:.61,x:3.1,half:2.2,len:9},{kind:'ice',u:.81,x:.1,half:1.8,len:8}],
   pads:[{kind:'ring',u:.40,x:-4.0,half:1.9,len:7}]},
- 'snow-1':{traps:[{kind:'snow',u:.17,x:3.2,half:2.2,len:9},{kind:'ice',u:.55,x:-3.1,half:2.2,len:11},{kind:'snow',u:.78,x:0,half:1.8,len:8}],
-  pads:[{kind:'ring',u:.33,x:4.0,half:1.9,len:7}],shortcut:{enterU:.38,exitU:.49,side:1,extra:3,name:'雪橇捷徑'}},
- 'snow-2':{traps:[{kind:'ice',u:.21,x:-3.2,half:2.3,len:11},{kind:'snow',u:.66,x:3.0,half:2.1,len:9}],
-  pads:[{kind:'ring',u:.47,x:-4.0,half:1.9,len:7}],shortcut:{enterU:.38,exitU:.49,side:-1,extra:2,name:'松林捷徑'}}
+ 'snow-1':{traps:[{kind:'snow',u:.08,x:3.2,half:2.2,len:9},{kind:'ice',u:.55,x:-3.1,half:2.2,len:11},{kind:'snow',u:.78,x:0,half:1.8,len:8}],
+  pads:[{kind:'ring',u:.33,x:4.0,half:1.9,len:7}],shortcut:{enterU:.15,exitU:.30,extra:3,name:'雪橇捷徑'}},
+ 'snow-2':{traps:[{kind:'ice',u:.21,x:-3.2,half:2.3,len:11},{kind:'snow',u:.78,x:3.0,half:2.1,len:9}],
+  pads:[{kind:'ring',u:.40,x:-4.0,half:1.9,len:7}],shortcut:{enterU:.54,exitU:.70,extra:2,name:'松林捷徑'}}
 };
-let routePlay=null;
 function routePlayKey(){return trackKey+'-'+routeIdx}
 function routePlayOn(){return !mpState.active&&!!ROUTE_PLAY[routePlayKey()]}
 function clearRoutePlay(){
@@ -3934,18 +3934,34 @@ function spawnRoutePlay(){
     routePlay.pads.push({...p,s,hit:new WeakMap()});
   });
   if(def.shortcut){
-    const sc=def.shortcut,enterS=sc.enterU*L,exitS=sc.exitU*L,sideX=sc.side*(W/2+4.4);
-    for(let s=enterS;s<=exitS;s+=3.2)addPlayMesh(new THREE.BoxGeometry(6.2,.16,3.2),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xf59e0b,emissiveIntensity:.45}),s,sideX,.1);
-    const gateS=[enterS+(exitS-enterS)*.28,enterS+(exitS-enterS)*.55,enterS+(exitS-enterS)*.82].slice(0,sc.extra);
-    const gatesS=gateS.map((s,i)=>{
-      const g=new THREE.Group();place(g,s,sideX);group.add(g);
-      const beam=new THREE.Mesh(new THREE.BoxGeometry(5.4,.35,.35),new THREE.MeshStandardMaterial({color:0xf97316}));beam.position.y=4.4;g.add(beam);
-      const panels=[-1.7,0,1.7].map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.2),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,3.2,0);m.rotation.y=Math.PI;g.add(m);return m});
-      return{s,g,panels};
+    const sc=def.shortcut,enterS=sc.enterU*L,exitS=sc.exitU*L;
+    const fa=frame(enterS),fb=frame(exitS),a=fa.p.clone(),b=fb.p.clone();
+    const dir=b.clone().sub(a),chord=dir.length();dir.multiplyScalar(1/Math.max(chord,0.001));
+    const n=new THREE.Vector3(-dir.z,0,dir.x);
+    const mainLen=((sc.exitU-sc.enterU+1)%1)*L;
+    const side=Math.sign(fa.r.dot(b.clone().sub(a)))||1;
+    const mat=new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0xf59e0b,emissiveIntensity:.4});
+    const steps=Math.max(8,Math.round(chord/3.2));
+    for(let i=0;i<=steps;i++){
+      const p=a.clone().lerp(b,i/steps),m=new THREE.Mesh(new THREE.BoxGeometry(7.2,.16,3.4),mat);
+      m.position.set(p.x,.1,p.z);m.rotation.y=Math.atan2(dir.x,dir.z);m.receiveShadow=true;group.add(m);
+    }
+    const fork=new THREE.Mesh(new THREE.BoxGeometry(4.2,.14,10),mat);
+    const fp=a.clone().addScaledVector(fa.r,side*6);fork.position.set(fp.x,.09,fp.z);fork.rotation.y=Math.atan2(fa.t.x,fa.t.z);group.add(fork);
+    const gateD=[.30,.55,.80].slice(0,sc.extra).map(k=>chord*k);
+    const gatesS=gateD.map(d=>{
+      const p=a.clone().addScaledVector(dir,d),g=new THREE.Group();
+      g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(dir.x,dir.z);group.add(g);
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(7.4,.4,.4),new THREE.MeshStandardMaterial({color:0xf97316}));beam.position.y=4.6;g.add(beam);
+      const panels=[-2.2,0,2.2].map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.6),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,3.3,0);m.rotation.y=Math.PI;g.add(m);return m});
+      return{d,g,panels};
     });
-    const sign=playSign(`${sc.name}：要答多 ${sc.extra} 條問題`, '#fb923c');place(sign,enterS-6,sideX);sign.position.y=3.4;group.add(sign);
-    const warn=playSign(`捷徑可選　入去要答多 ${sc.extra} 題`, '#fde047');place(warn,enterS-14,sc.side*(W/2+3.4));warn.position.y=2.8;group.add(warn);
-    routePlay.short={...sc,enterS,exitS,sideX,gates:gatesS};
+    const sign=playSign(`${sc.name}：斜切彎位，要答多 ${sc.extra} 條問題`, '#fb923c');
+    sign.position.copy(a).addScaledVector(fa.r,side*8);sign.position.y=3.6;group.add(sign);
+    const warn=playSign(`捷徑可選　斜路過彎　要答多 ${sc.extra} 題`, '#fde047');
+    warn.position.copy(frame(enterS-16).p).addScaledVector(frame(enterS-16).r,side*7);warn.position.y=3;group.add(warn);
+    routePlay.short={...sc,enterS,exitS,a,b,dir,n,chord,mainLen,side,gates:gatesS,save:mainLen-chord};
+    mmBuild();
   }
 }
 function alongHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.55&&Math.abs(x-obj.x)<obj.half}
@@ -3957,7 +3973,13 @@ function applyTrackTrap(racer,trap,isPlayer){
   if(trap.kind==='ice')racer.steer=(racer.steer||0)*0.4;
   if(isPlayer){race.shake=Math.max(race.shake,.28);msg(trap.kind==='ice'?'🧊 冰面！轉去另一邊':'⚠️ 陷阱！轉去另一邊','#fde68a',1.1);sfx('scrape')}
 }
-function shortLane(x,sideX){const d=x-sideX;return d<-1.15?0:d>1.15?2:1}
+function shortLane(lat){return lat<-1.5?0:lat>1.5?2:1}
+function placeShortcut(o,dist,lat,yaw=0){
+  const sc=routePlay.short,t=Math.max(0,Math.min(1,dist/Math.max(sc.chord,0.001)));
+  const p=sc.a.clone().lerp(sc.b,t).addScaledVector(sc.n,lat);
+  o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(sc.dir.x,sc.dir.z)+yaw;
+  return{p,t:sc.dir,r:sc.n};
+}
 function setShortGate(gt,q){gt.panels.forEach((m,k)=>{if(m.material.map)m.material.map.dispose();m.material.map=textTex(q?String(q.opts[k]):'?',LCOL[k]);m.material.needsUpdate=true})}
 function enterShortcut(){
   const sc=routePlay.short,R=race;if(!sc||R.short&&R.short.active)return;
@@ -3965,22 +3987,27 @@ function enterShortcut(){
   routePlay.usedLap=lap;
   const qs=[...Array(sc.extra)].map(()=>mkQ());
   sc.gates.forEach((g,i)=>setShortGate(g,qs[i]||null));
-  R.short={active:true,i:0,n:sc.extra,qs,q:qs[0],name:sc.name,side:sc.side,sideX:sc.sideX,exitS:lap*L+sc.exitS,shownAt:R.t};
-  R.p.x=sc.sideX;msg(`捷徑加題 ${sc.extra} 條`,'#fde047',1.2);showQ();
+  R.short={active:true,i:0,n:sc.extra,qs,q:qs[0],name:sc.name,dist:0,lat:0,enterAbs:lap*L+sc.enterS,exitS:lap*L+(sc.exitU<sc.enterU?L+sc.exitS:sc.exitS),shownAt:R.t};
+  R.p.s=R.short.enterAbs;msg(`捷徑加題 ${sc.extra} 條`,'#fde047',1.2);showQ();
 }
 function answerShortcut(){
   const R=race,S=R.short,p=R.p;if(!S||!S.active||!S.q)return;
   const sc=routePlay.short,gt=sc.gates[S.i];if(!gt)return;
-  const gateAbs=Math.max(0,Math.floor(p.s/L))*L+gt.s;
-  if(p.s<gateAbs)return;
-  const ln=shortLane(p.x,sc.sideX),q=S.q,ch=q.opts[ln],ok=ch===q.ans,tm=Math.max(.5,R.t-S.shownAt);
+  if(S.dist<gt.d)return;
+  const ln=shortLane(S.lat),q=S.q,ch=q.opts[ln],ok=ch===q.ans,tm=Math.max(.5,R.t-S.shownAt);
   R.log.push({q:`${q.a}×${q.b}`,a:q.a,b:q.b,ans:q.ans,choice:ch,correct:ok,time:+tm.toFixed(1),short:1});
   if(ok){p.boost=1.2*p.bstMul;sfx('ok')}else{p.slow=2.2*p.endMul;p.v*=.7;msg(`${q.a} × ${q.b} = ${q.ans}`,'#fca5a5',1.2);sfx('bad')}
   setShortGate(gt,null);S.i++;S.shownAt=R.t;
   if(S.i>=S.n){
-    S.active=false;S.q=null;p.s=Math.max(p.s,S.exitS);p.x=0;p.boost=Math.max(p.boost,1.5);
-    msg('捷徑完成！已答完加題','#86efac',1.6);showQ();
+    S.ready=true;
+    if(S.dist>=sc.chord-0.2)finishShortcut();
+    else showQ();
   }else{S.q=S.qs[S.i];showQ()}
+}
+function finishShortcut(){
+  const R=race,S=R.short,p=R.p;if(!S)return;
+  S.active=false;S.q=null;p.s=S.exitS;p.x=0;p.boost=Math.max(p.boost,1.2);
+  msg('捷徑完成！已答完加題','#86efac',1.6);showQ();
 }
 function updateRoutePlay(dt){
   if(!routePlay||!race||race.state!=='race')return;
@@ -3994,12 +4021,17 @@ function updateRoutePlay(dt){
   });
   const sc=routePlay.short;if(!sc)return;
   if(R.short&&R.short.active){
-    p.x=Math.max(sc.sideX-2.5,Math.min(sc.sideX+2.5,p.x));
+    R.short.lat=Math.max(-3.2,Math.min(3.2,R.short.lat+p.steer*p.hndRate*dt));
+    R.short.dist=Math.min(sc.chord,R.short.dist+p.v*dt);
+    p.s=R.short.enterAbs;
     answerShortcut();
-    if(R.short&&R.short.active&&p.s>=R.short.exitS){p.s=R.short.exitS-.4;msg(`未答完加題，未有捷徑效果`,'#fde047',.8)}
+    if(R.short&&R.short.active&&R.short.dist>=sc.chord-0.05){
+      if(R.short.ready)finishShortcut();
+      else msg('未答完加題，未有捷徑效果','#fde047',.8);
+    }
   }else{
     const lap=Math.max(0,Math.floor(p.s/L)),enterAbs=lap*L+sc.enterS;
-    if(routePlay.usedLap!==lap&&p.s>=enterAbs&&p.s<enterAbs+Math.max(22,L*.03)&&p.x*sc.side>W/2-1.6)enterShortcut();
+    if(routePlay.usedLap!==lap&&p.s>=enterAbs&&p.s<enterAbs+Math.max(18,L*.025)&&p.x*sc.side>1.2)enterShortcut();
   }
 }
 function syncRoutePlayHud(){
@@ -4007,7 +4039,7 @@ function syncRoutePlayHud(){
   if(!routePlay){el.textContent='';return}
   const S=race&&race.short;
   if(S&&S.active)el.textContent=`${S.name}　加題 ${S.i}/${S.n}　答完先可以出返大路`;
-  else if(routePlay.short)el.textContent=`${routePlay.short.name}可選：入去要答多 ${routePlay.short.extra} 條問題`;
+  else if(routePlay.short)el.textContent=`${routePlay.short.name}可選：斜切彎位，要答多 ${routePlay.short.extra} 條問題`;
   else el.textContent='留意路上固定陷阱，可以轉方向避開';
 }
 
@@ -4077,7 +4109,7 @@ function update(dt){const R=race;R.t+=dt;const p=R.p;R.hitCD=(R.hitCD||0)-dt;R.w
  const inp=btnDown||!tiltOn?btn:tiltSteer;
  p.steer+=(inp-p.steer)*Math.min(1,dt*10);
  if(racing){const tv=(p.spdMax+(p.boost>0?12:0))*(p.slow>0?.55:1)*(R.state==='finish'?.6:1);p.v+=(tv-p.v)*Math.min(1,dt*p.accRate);
-  p.boost-=dt;p.slow-=dt;const xLim=(race.short&&race.short.active)?W/2+7.4:W/2-1.3;p.x=Math.max(-xLim,Math.min(xLim,p.x+p.steer*p.hndRate*dt));p.s+=p.v*dt;
+  p.boost-=dt;p.slow-=dt;if(race.short&&race.short.active){p.x=0}else{p.x=Math.max(-W/2+1.3,Math.min(W/2-1.3,p.x+p.steer*p.hndRate*dt));p.s+=p.v*dt}
   if(typeof updateRoutePlay==='function')updateRoutePlay(dt);
   if(!(race.short&&race.short.active)&&Math.abs(p.x)>=W/2-1.31&&Math.abs(p.steer)>.3&&R.wallCD<=0){R.wallCD=.35;p.v*=1-.15*p.endMul;R.shake=Math.max(R.shake,.25);burst(p.mesh.position,12);sfx('scrape')}
   syncMyMpPos(false)}
@@ -4117,7 +4149,7 @@ function update(dt){const R=race;R.t+=dt;const p=R.p;R.hitCD=(R.hitCD||0)-dt;R.w
  if(R.state==='finish'&&R.t-R.finishT>2.6){R.state='done';finishRace()}
  updItems(dt);
  if(p.boost>0&&R.state==='race'){fxCv.style.opacity='1';drawSpeedLines()}else{fxCv.style.opacity='0'}
- const f=place(p.mesh,p.s,p.x,-p.steer*.3+p.spin*Math.PI*2);
+ const f=(race.short&&race.short.active&&routePlay&&routePlay.short)?placeShortcut(p.mesh,race.short.dist,race.short.lat,-p.steer*.3+p.spin*Math.PI*2):place(p.mesh,p.s,p.x,-p.steer*.3+p.spin*Math.PI*2);
  if(typeof syncRoutePlayHud==='function')syncRoutePlayHud();
  const want=p.mesh.position.clone().addScaledVector(f.t,PREVIEW_CLOSE?-5.2:-11).add(new THREE.Vector3(0,PREVIEW_CLOSE?3.1:5.2,0));
  cam.position.lerp(want,1-Math.exp(-dt*6));if(R.shake>0){R.shake-=dt;cam.position.x+=(Math.random()-.5)*R.shake*2;cam.position.y+=(Math.random()-.5)*R.shake}cam.lookAt(p.mesh.position.clone().addScaledVector(f.t,9).add(new THREE.Vector3(0,1.6,0)));
