@@ -3904,7 +3904,7 @@ const ROUTE_PLAY={
  'snow-0':{traps:[{kind:'ice',u:.19,x:-3.2,half:2.3,len:12},{kind:'snow',u:.61,x:3.1,half:2.2,len:9},{kind:'ice',u:.81,x:.1,half:1.8,len:8}],
   pads:[{kind:'ring',u:.40,x:-4.0,half:1.9,len:7}]},
  'snow-1':{traps:[{kind:'snow',u:.08,x:3.2,half:2.2,len:9},{kind:'ice',u:.55,x:-3.1,half:2.2,len:11},{kind:'snow',u:.78,x:0,half:1.8,len:8}],
-  pads:[{kind:'ring',u:.33,x:4.0,half:1.9,len:7}],shortcut:{enterU:.14,exitU:.28,extra:3,name:'雪橇捷徑'}},
+  pads:[{kind:'ring',u:.33,x:4.0,half:1.9,len:7}],shortcut:{enterU:.14,exitU:.27,extra:3,name:'雪橇捷徑'}},
  'snow-2':{traps:[{kind:'ice',u:.21,x:-3.2,half:2.3,len:11},{kind:'snow',u:.78,x:3.0,half:2.1,len:9}],
   pads:[{kind:'ring',u:.40,x:-4.0,half:1.9,len:7}],shortcut:{enterU:.48,exitU:.62,extra:2,name:'松林捷徑'}}
 };
@@ -3954,22 +3954,21 @@ function spawnRoutePlay(){
     const n=new THREE.Vector3(-dir.z,0,dir.x);
     const mainLen=((sc.exitU-sc.enterU+1)%1)*L;
     buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB);
-    const gatePad=Math.min(30,Math.max(22,chord*.22));
-    const gateD=[.34,.56,.78].slice(0,sc.extra).map((k,i,arr)=>{
-      const lo=gatePad,hi=Math.max(gatePad+4,chord-gatePad);
-      return Math.max(lo,Math.min(hi,chord*k+(arr.length===2?(i?2:-2):0)));
-    });
+    const gateD=(sc.extra===2?[.38,.62]:[.32,.50,.68]).map(k=>chord*k);
     const gatesS=gateD.map(d=>{
       const p=a.clone().addScaledVector(dir,d),g=new THREE.Group();
       g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(dir.x,dir.z);group.add(g);
-      const beam=new THREE.Mesh(new THREE.BoxGeometry(7.4,.34,.34),new THREE.MeshStandardMaterial({color:0xf97316}));beam.position.y=4.85;g.add(beam);
-      const panels=[-2.15,0,2.15].map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.05,1.55),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,3.45,0);m.rotation.y=Math.PI;g.add(m);return m});
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.46,.46),new THREE.MeshStandardMaterial({color:0xf97316}));beam.position.y=6.15;g.add(beam);
+      [-W/2,W/2].forEach(x=>{const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,6.1),new THREE.MeshStandardMaterial({color:0xf97316}));post.position.set(x,3.05,0);g.add(post)});
+      const panels=LANES.map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.9),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,4.2,0);m.rotation.y=Math.PI;g.add(m);return m});
       return{d,g,panels};
     });
     const sign=playSign(`${sc.name}：斜切彎位，要答多 ${sc.extra} 條問題`, '#fb923c');
-    sign.position.copy(a).addScaledVector(fa.t,-7).addScaledVector(fa.r,side*(edge+4.6));sign.position.y=3.3;group.add(sign);
+    sign.scale.set(8.4,1.55,1);
+    sign.position.copy(frame(enterS-22).p).addScaledVector(frame(enterS-22).r,-side*(edge+7.4));sign.position.y=4.5;group.add(sign);
     const warn=playSign(`捷徑可選　斜路過彎　要答多 ${sc.extra} 題`, '#fde047');
-    warn.position.copy(frame(enterS-18).p).addScaledVector(frame(enterS-18).r,side*(edge+4.4));warn.position.y=3;group.add(warn);
+    warn.scale.set(7.6,1.45,1);
+    warn.position.copy(frame(enterS-40).p).addScaledVector(frame(enterS-40).r,-side*(edge+7.4));warn.position.y=4.3;group.add(warn);
     routePlay.short={...sc,enterS,exitS,a,b,dir,n,chord,mainLen,side,sideB,gates:gatesS,save:mainLen-chord};
     mmBuild();
   }
@@ -4020,80 +4019,81 @@ function outwardFromCenter(edge,center,width){
     return p.clone().addScaledVector(d,width);
   });
 }
-function ribbonClear(c,n,half,joinS,side){
-  return [-half,0,half].every(off=>{
-    const p=c.clone().addScaledVector(n,off),hit=nearestOnTrack(p,joinS,42);
-    return p.clone().sub(hit.f.p).dot(hit.f.r)*side>=W/2+4.3;
-  });
-}
-function bezPoint(p0,p1,p2,s){
-  const a=p0.clone().lerp(p1,s),b=p1.clone().lerp(p2,s);
-  return a.lerp(b,s);
-}
-function makeMouth(edgePt,f,side,dir,n,half,atExit,joinS){
-  const sign=atExit?-1:1;
-  const out=f.r.clone().multiplyScalar(side);
-  let mouthLen=10,ribbonC=edgePt.clone().addScaledVector(dir,sign*mouthLen);
-  while(mouthLen<34&&!ribbonClear(ribbonC,n,half,joinS,side)){
-    mouthLen+=.6;
-    ribbonC=edgePt.clone().addScaledVector(dir,sign*mouthLen);
-  }
-  const axis=f.t.clone();if(axis.dot(n)<0)axis.negate();
-  const open=half*.78;
-  let hitL=edgePt.clone().addScaledVector(axis,-open),hitR=edgePt.clone().addScaledVector(axis,open);
-  placeOnEdge(hitL,joinS,side,0);placeOnEdge(hitR,joinS,side,0);
-  const ribL=ribbonC.clone().addScaledVector(n,-half),ribR=ribbonC.clone().addScaledVector(n,half);
-  if(hitL.clone().sub(hitR).dot(n)>0){const t=hitL;hitL=hitR;hitR=t}
-  const ctrlL=hitL.clone().lerp(ribL,.28).addScaledVector(out,5.6);
-  const ctrlR=hitR.clone().lerp(ribR,.28).addScaledVector(out,5.6);
-  if(Math.abs(dir.dot(out))<.55){
-    const ctrl=edgePt.clone().lerp(ribbonC,.18).addScaledVector(out,6.8);
-    const left=[],right=[],steps=14;
-    const pt=u=>{const e=u*u*(3-2*u);return bezPoint(edgePt,ctrl,ribbonC,e)};
-    for(let i=0;i<=steps;i++){
-      const u=i/steps,ease=u*u*(3-2*u);
-      const c=pt(u),c1=pt(Math.max(0,u-.04)),c2=pt(Math.min(1,u+.04));
-      const tang=c2.clone().sub(c1);if(tang.lengthSq()<1e-8)tang.copy(out);else tang.normalize();
-      const nor=new THREE.Vector3(-tang.z,0,tang.x);if(nor.dot(n)<0)nor.negate();
-      const w=open+(half-open)*ease;
-      let L=i===0?hitL.clone():c.clone().addScaledVector(nor,-w);
-      let R=i===0?hitR.clone():c.clone().addScaledVector(nor,w);
-      if(i===steps){L=ribL.clone();R=ribR.clone()}
-      else if(i>0){
-        for(const p of [L,R]){
-          const hit=nearestOnTrack(p,joinS,42);
-          const lat=p.clone().sub(hit.f.p).dot(hit.f.r)*side;
-          if(lat<W/2+.32)p.addScaledVector(hit.f.r,side*(W/2+.32-lat));
-        }
-      }
-      left.push(L);right.push(R);
+function lineMeet(a,dir,n,off,joinS,side,nearS){
+  let prev=null,prevLat=0,best=null;
+  for(let s=nearS-56;s<=nearS+56;s+=.12){
+    const p=a.clone().addScaledVector(dir,s).addScaledVector(n,off);
+    const lat=latOnJoin(p,joinS,side).lat;
+    if(prev&&(prevLat-W/2)*(lat-W/2)<=0&&Math.abs(prevLat-lat)>1e-4){
+      const t=(prevLat-W/2)/(prevLat-lat);
+      const hit=prev.clone().lerp(p,Math.max(0,Math.min(1,t)));
+      const score=Math.abs(s-nearS);
+      if(!best||score<best.score)best={p:hit,s,score};
     }
-    return{left,right,ribbonC};
+    prev=p;prevLat=lat;
   }
-  const left=[],right=[],steps=12;
-  for(let i=0;i<=steps;i++){
-    const u=i/steps,ease=u*u*(3-2*u);
-    const L=bezPoint(hitL,ctrlL,ribL,ease),R=bezPoint(hitR,ctrlR,ribR,ease);
-    if(i===0){placeOnEdge(L,joinS,side,0);placeOnEdge(R,joinS,side,0)}
-    else{
-      for(const p of [L,R]){
-        const hit=nearestOnTrack(p,joinS,42);
-        const lat=p.clone().sub(hit.f.p).dot(hit.f.r)*side;
-        if(lat<W/2+.45)p.addScaledVector(hit.f.r,side*(W/2+.45-lat));
-      }
+  return best;
+}
+function straightEnds(a,b,dir,n,half,enterJoin,exitJoin,side,sideB){
+  const chord=a.distanceTo(b);
+  const pick=(off,joinS,sideN,nearS,fallbackS)=>lineMeet(a,dir,n,off,joinS,sideN,nearS)||{p:a.clone().addScaledVector(dir,fallbackS).addScaledVector(n,off),s:fallbackS};
+  let enterL=pick(-half,enterJoin,side,0,0),enterR=pick(half,enterJoin,side,0,0);
+  let exitL=pick(-half,exitJoin,sideB,chord,chord),exitR=pick(half,exitJoin,sideB,chord,chord);
+  if(enterL.p.clone().sub(enterR.p).dot(n)>0){const t=enterL;enterL=enterR;enterR=t}
+  if(exitL.p.clone().sub(exitR.p).dot(n)>0){const t=exitL;exitL=exitR;exitR=t}
+  const enterLipL=openLip(enterL,enterR,enterJoin,side,2.2),enterLipR=openLip(enterR,enterL,enterJoin,side,2.2);
+  const exitLipL=openLip(exitL,exitR,exitJoin,sideB,2.2),exitLipR=openLip(exitR,exitL,exitJoin,sideB,2.2);
+  return{enterL,enterR,exitL,exitR,enterLipL,enterLipR,exitLipL,exitLipR,chord};
+}
+function latOnJoin(p,joinS,side){
+  const hit=nearestOnTrack(p,joinS,48);
+  return{d:hit.d,lat:p.clone().sub(hit.f.p).dot(hit.f.r)*side};
+}
+function clearOfTrack(p,enterJoin,exitJoin,side,sideB,margin){
+  const a=latOnJoin(p,enterJoin,side),b=latOnJoin(p,exitJoin,sideB);
+  if(a.d<36&&a.lat<W/2+margin)return false;
+  if(b.d<36&&b.lat<W/2+margin)return false;
+  return true;
+}
+function joinLat(p,enterJoin,exitJoin,side,sideB){
+  const a=latOnJoin(p,enterJoin,side),b=latOnJoin(p,exitJoin,sideB);
+  let lat=1e9;
+  if(a.d<42)lat=Math.min(lat,a.lat);
+  if(b.d<42)lat=Math.min(lat,b.lat);
+  return lat;
+}
+function openLip(meet,other,joinS,side,extra){
+  const hit=nearestOnTrack(meet.p,joinS,48);
+  const along=hit.f.t.clone();
+  if(along.dot(meet.p.clone().sub(other.p))<0)along.negate();
+  const p=meet.p.clone().addScaledVector(along,extra);
+  placeOnEdge(p,joinS,side,0);
+  const lat=latOnJoin(p,joinS,side).lat;
+  if(lat<W/2)p.addScaledVector(hit.f.r,side*(W/2-lat));
+  return{p,s:meet.s};
+}
+function kerbOuterAt(edge,other,i,width){
+  const prev=edge[Math.max(0,i-1)],next=edge[Math.min(edge.length-1,i+1)];
+  const tang=next.clone().sub(prev);if(tang.lengthSq()<1e-8)tang.set(1,0,0);else tang.normalize();
+  const nor=new THREE.Vector3(-tang.z,0,tang.x);
+  if(nor.dot(edge[i].clone().sub(other[i]))<0)nor.negate();
+  return edge[i].clone().addScaledVector(nor,width);
+}
+function keepOutside(p,enterJoin,exitJoin,side,sideB){
+  for(const [joinS,sd] of [[enterJoin,side],[exitJoin,sideB]]){
+    const hit=latOnJoin(p,joinS,sd);
+    if(hit.d<42&&hit.lat<W/2){
+      const near=nearestOnTrack(p,joinS,48);
+      p.addScaledVector(near.f.r,sd*(W/2-hit.lat));
     }
-    left.push(L);right.push(R);
   }
-  return{left,right,ribbonC};
+  return p;
 }
-function nearJoinLip(p,joinS,joinS2){
-  const hitA=nearestOnTrack(p,joinS,18),hitB=nearestOnTrack(p,joinS2,18);
-  return hitA.d<W/2+.92||hitB.d<W/2+.92;
-}
-function addKerb(group,inner,outer,y,colA,colB,from,to,joinS,joinS2){
+function addKerb(group,inner,other,y,colA,colB,from,to,enterJoin,exitJoin,side,sideB,width){
+  const outer=inner.map((_,i)=>keepOutside(kerbOuterAt(inner,other,i,width),enterJoin,exitJoin,side,sideB));
+  const latI=inner.map(p=>joinLat(p,enterJoin,exitJoin,side,sideB));
   for(let i=from;i<to;i++){
-    const mid=inner[i].clone().add(inner[i+1]).multiplyScalar(.5);
-    if(joinS!=null&&nearJoinLip(mid,joinS,joinS2))continue;
+    if(latI[i]<W/2-.05||latI[i+1]<W/2-.05)continue;
     const pos=[];pushQuad(pos,inner[i],outer[i],inner[i+1],outer[i+1],y);
     addFlat(group,pos,Math.floor(i/2)%2?colA:colB);
   }
@@ -4102,46 +4102,38 @@ function buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB){
   const beach=trackKey==='beach';
   const surface=beach?0xd4923f:0x6ec4ee,shoulder=beach?0xa86a2c:0x3b8fbe,center=beach?0xe0a85a:0x8fd4f4;
   const kerbA=beach?0xfffbeb:0xffffff,kerbB=beach?0xf59e0b:0x0284c7,line=beach?0xfff7ed:0x0c4a6e;
-  const half=3.55,kerbW=.72;
+  const half=W/2,kerbW=.72;
   const enterJoin=joinSOf(a),exitJoin=joinSOf(b);
-  const mA=makeMouth(a,fa,side,dir,n,half,false,enterJoin);
-  const mB=makeMouth(b,fb,sideB,dir,n,half,true,exitJoin);
-  const left=mA.left.slice(),right=mA.right.slice();
-  const start=mA.ribbonC,end=mB.ribbonC,span=start.distanceTo(end),steps=Math.max(8,Math.round(span/2.2));
-  for(let i=1;i<steps;i++){
-    const c=start.clone().lerp(end,i/steps);
-    left.push(c.clone().addScaledVector(n,-half));
-    right.push(c.clone().addScaledVector(n,half));
+  const ends=straightEnds(a,b,dir,n,half,enterJoin,exitJoin,side,sideB);
+  const left=[ends.enterLipL.p.clone()],right=[ends.enterLipR.p.clone()],steps=Math.max(18,Math.round(ends.chord/2.2));
+  for(let i=0;i<=steps;i++){
+    const u=i/steps;
+    left.push(ends.enterL.p.clone().lerp(ends.exitL.p,u));
+    right.push(ends.enterR.p.clone().lerp(ends.exitR.p,u));
   }
-  for(let i=mB.left.length-1;i>=0;i--){left.push(mB.left[i]);right.push(mB.right[i])}
-  const clipRoad=p=>{placeOnEdge(p,enterJoin,side,.08);placeOnEdge(p,exitJoin,sideB,.08)};
-  const mouthN=mA.left.length;
-  left.forEach((p,i)=>{if(i>=mouthN&&i<left.length-mouthN)clipRoad(p)});
-  right.forEach((p,i)=>{if(i>=mouthN&&i<right.length-mouthN)clipRoad(p)});
+  left.push(ends.exitLipL.p.clone());
+  right.push(ends.exitLipR.p.clone());
+  const start=a,end=b,span=ends.chord;
   const mid=left.map((p,i)=>p.clone().add(right[i]).multiplyScalar(.5));
   const shL=outwardFromCenter(left,mid,.48),shR=outwardFromCenter(right,mid,.48);
-  shL.forEach(clipRoad);shR.forEach(clipRoad);
   for(let i=0;i<shL.length-1;i++){
     const lip=left[i].clone().add(left[i+1]).multiplyScalar(.5);
-    if(nearJoinLip(lip,enterJoin,exitJoin))continue;
+    if(!clearOfTrack(lip,enterJoin,exitJoin,side,sideB,1.55))continue;
+    if(!clearOfTrack(shL[i],enterJoin,exitJoin,side,sideB,1.5)||!clearOfTrack(shR[i],enterJoin,exitJoin,side,sideB,1.5))continue;
     const pos=[];pushQuad(pos,shL[i],shR[i],shL[i+1],shR[i+1],.056);addFlat(group,pos,shoulder);
   }
   addStrip(group,left,right,.074,surface);
-  const midL=left.map((p,i)=>p.clone().lerp(right[i],.28)),midR=left.map((p,i)=>p.clone().lerp(right[i],.72));
-  addStrip(group,midL,midR,.08,center);
-  const kL=outwardFromCenter(left,mid,kerbW),kR=outwardFromCenter(right,mid,kerbW);
-  const clipKerb=p=>{placeOnEdge(p,enterJoin,side,.28);placeOnEdge(p,exitJoin,sideB,.28)};
-  kL.forEach(clipKerb);kR.forEach(clipKerb);
-  addKerb(group,left,kL,.112,kerbA,kerbB,1,left.length-2,enterJoin,exitJoin);
-  addKerb(group,right,kR,.112,kerbA,kerbB,1,left.length-2,enterJoin,exitJoin);
-  const eL=left.map((p,i)=>p.clone().lerp(right[i],.06)),eR=right.map((p,i)=>p.clone().lerp(left[i],.06));
+  addKerb(group,left,right,.112,kerbA,kerbB,0,left.length-1,enterJoin,exitJoin,side,sideB,kerbW);
+  addKerb(group,right,left,.112,kerbA,kerbB,0,left.length-1,enterJoin,exitJoin,side,sideB,kerbW);
+  const eL=left.map((p,i)=>p.clone().lerp(right[i],.035)),eR=right.map((p,i)=>p.clone().lerp(left[i],.035));
   addStrip(group,left,eL,.086,kerbA);
   addStrip(group,eR,right,.086,kerbA);
-  const dashN=Math.max(4,Math.round(span/8));
+  const dashN=Math.max(6,Math.round(span/7));
   for(let i=0;i<dashN;i++){
-    const t0=(i+.16)/dashN,t1=(i+.52)/dashN;
-    const p0=start.clone().lerp(end,t0),p1=start.clone().lerp(end,t1);
-    addStrip(group,[p0.clone().addScaledVector(n,-.14),p1.clone().addScaledVector(n,-.14)],[p0.clone().addScaledVector(n,.14),p1.clone().addScaledVector(n,.14)],.09,line);
+    const t0=.08+(i+.16)/dashN*.84,t1=.08+(i+.62)/dashN*.84;
+    const p0=ends.enterL.p.clone().lerp(ends.enterR.p,.5).lerp(ends.exitL.p.clone().lerp(ends.exitR.p,.5),t0);
+    const p1=ends.enterL.p.clone().lerp(ends.enterR.p,.5).lerp(ends.exitL.p.clone().lerp(ends.exitR.p,.5),t1);
+    addStrip(group,[p0.clone().addScaledVector(n,-.18),p1.clone().addScaledVector(n,-.18)],[p0.clone().addScaledVector(n,.18),p1.clone().addScaledVector(n,.18)],.09,0xffffff);
   }
 }
 function alongHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.55&&Math.abs(x-obj.x)<obj.half}
@@ -4153,7 +4145,7 @@ function applyTrackTrap(racer,trap,isPlayer){
   if(trap.kind==='ice')racer.steer=(racer.steer||0)*0.4;
   if(isPlayer){race.shake=Math.max(race.shake,.28);msg(trap.kind==='ice'?'🧊 冰面！轉去另一邊':'⚠️ 陷阱！轉去另一邊','#fde68a',1.1);sfx('scrape')}
 }
-function shortLane(lat){return lat<-1.5?0:lat>1.5?2:1}
+function shortLane(lat){return lat<-W/6?0:lat>W/6?2:1}
 function placeShortcut(o,dist,lat,yaw=0){
   const sc=routePlay.short,t=Math.max(0,Math.min(1,dist/Math.max(sc.chord,0.001)));
   const p=sc.a.clone().lerp(sc.b,t).addScaledVector(sc.n,lat);
@@ -4201,7 +4193,7 @@ function updateRoutePlay(dt){
   });
   const sc=routePlay.short;if(!sc)return;
   if(R.short&&R.short.active){
-    R.short.lat=Math.max(-3.2,Math.min(3.2,R.short.lat+p.steer*p.hndRate*dt));
+    R.short.lat=Math.max(-(W/2-1.5),Math.min(W/2-1.5,R.short.lat+p.steer*p.hndRate*dt));
     if(!R.short.hold)R.short.dist=Math.min(sc.chord,R.short.dist+p.v*dt);
     p.s=R.short.enterAbs;
     answerShortcut();
@@ -4211,7 +4203,7 @@ function updateRoutePlay(dt){
     }
   }else{
     const lap=Math.max(0,Math.floor(p.s/L)),enterAbs=lap*L+sc.enterS;
-    if(routePlay.usedLap!==lap&&p.s>=enterAbs&&p.s<enterAbs+Math.max(18,L*.025)&&p.x*sc.side>W/2-2.6)enterShortcut();
+    if(routePlay.usedLap!==lap&&p.s>=enterAbs-2&&p.s<enterAbs+Math.max(22,L*.03)&&p.x*sc.side>W/2-4.2)enterShortcut();
   }
 }
 function syncRoutePlayHud(){
@@ -4504,8 +4496,8 @@ if(HOLIDAY_QS.get('preview')==='1'){
     viewEnd(which){
       window.__ctHold=false;
       const sc=routePlay.short,p=which==='exit'?sc.b:sc.a;
-      const focus=p.clone().addScaledVector(sc.dir,which==='exit'?-11:11);
-      window.__ctLock={p:new THREE.Vector3(focus.x,24,focus.z+.01),t:new THREE.Vector3(focus.x,0,focus.z)};
+      const focus=p.clone().addScaledVector(sc.dir,which==='exit'?-10:10);
+      window.__ctLock={p:new THREE.Vector3(focus.x+sc.n.x*4,28,focus.z+sc.n.z*4),t:new THREE.Vector3(focus.x,0,focus.z)};
     },
     viewRoad(){
       window.__ctHold=false;
@@ -4551,7 +4543,7 @@ if(HOLIDAY_QS.get('preview')==='1'){
         const pos=o.geometry.attributes.position;
         for(let i=0;i<pos.count;i++){
           const p=new THREE.Vector3(pos.getX(i),0,pos.getZ(i));
-          const nearA=p.distanceTo(sc.a)<26,nearB=p.distanceTo(sc.b)<26;
+          const nearA=p.distanceTo(sc.a)<42,nearB=p.distanceTo(sc.b)<42;
           if(!nearA&&!nearB)continue;
           const hit=nearestOnTrack(p,nearA?sc.enterS:sc.exitS,28);
           const side=nearA?sc.side:sc.sideB;
@@ -4561,12 +4553,19 @@ if(HOLIDAY_QS.get('preview')==='1'){
           far=Math.max(far,Math.max(0,-ls-(W/2)));
         }
       });
-      const mA=makeMouth(sc.a,fa,sc.side,sc.dir,sc.n,3.55,false,sc.enterS),mB=makeMouth(sc.b,fb,sc.sideB,sc.dir,sc.n,3.55,true,sc.exitS);
+      const ends=straightEnds(sc.a,sc.b,sc.dir,sc.n,W/2,sc.enterS,sc.exitS,sc.side,sc.sideB);
       const ang=(f,side)=>+(Math.acos(Math.max(-1,Math.min(1,sc.dir.dot(f.r.clone().multiplyScalar(side)))))*180/Math.PI).toFixed(1);
+      const bend=(p0,p1)=>{
+        const mid=p0.clone().lerp(p1,.5),off=mid.distanceTo(p0.clone().add(p1).multiplyScalar(.5));
+        return +off.toFixed(3);
+      };
       return{main:+sc.mainLen.toFixed(1),chord:+sc.chord.toFixed(1),save:+sc.save.toFixed(1),extra:sc.extra,
         enterLat:+lat(sc.a,fa).toFixed(2),exitLat:+lat(sc.b,fb).toFixed(2),cross,inside,far:+far.toFixed(2),
         enterAng:ang(fa,sc.side),exitAng:ang(fb,sc.sideB),
-        enterOpen:+mA.left[0].distanceTo(mA.right[0]).toFixed(1),exitOpen:+mB.left[0].distanceTo(mB.right[0]).toFixed(1),
+        enterOpen:+ends.enterL.p.distanceTo(ends.enterR.p).toFixed(1),exitOpen:+ends.exitL.p.distanceTo(ends.exitR.p).toFixed(1),
+        enterMeet:[+latOnJoin(ends.enterL.p,sc.enterS,sc.side).lat.toFixed(2),+latOnJoin(ends.enterR.p,sc.enterS,sc.side).lat.toFixed(2)],
+        exitMeet:[+latOnJoin(ends.exitL.p,sc.exitS,sc.sideB).lat.toFixed(2),+latOnJoin(ends.exitR.p,sc.exitS,sc.sideB).lat.toFixed(2)],
+        straight:bend(ends.enterL.p,ends.exitL.p)===0&&bend(ends.enterR.p,ends.exitR.p)===0,
         gates:sc.gates.map(g=>+g.d.toFixed(1))};
     },
   };
