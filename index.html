@@ -2977,7 +2977,7 @@ function updateHoliday(dt){
   }
 }
 
-/* 節日音樂：全部用振盪器合成公有領域旋律，沒有錄音檔。音量低過答題／道具聲效。 */
+/* 節日音樂：全部用振盪器合成公有領域旋律，沒有錄音檔。音量已提高，答題／道具聲效維持原音量。 */
 function seqNotes(pairs){const a=[];pairs.forEach(([n,len])=>{for(let i=0;i<len;i++)a.push(i===0?n:n===0?0:-n)});return a}
 const XMAS_SONGS=[
   {name:'Jingle Bells',bpm:148,mel:seqNotes([[64,2],[64,2],[64,4],[64,2],[64,2],[64,4],[64,2],[67,2],[60,3],[62,1],[64,8],[65,2],[65,2],[65,3],[65,1],[65,2],[64,2],[64,2],[64,1],[64,1],[64,2],[62,2],[62,2],[64,2],[62,4],[67,4]])},
@@ -3021,7 +3021,7 @@ function playHolidayBeat(S,s,t){
     if(i%4===2)nz(t,.03,.04,6500,m,'highpass');
   }
 }
-function holidayMusGain(){return AU.mode==='menu'?0.2:0.24}
+function holidayMusGain(){return AU.mode==='menu'?0.40:0.48}
 
 const loginFx={cv:null,ctx:null,parts:[],t:0};
 function applyLoginHoliday(){
@@ -3078,7 +3078,7 @@ function updateLoginHoliday(dt){
 const AU={ctx:null,mute:false,timer:null,heard:false,mode:null,menuSong:0,raceSong:0,holidaySong:0};const hz=m=>440*Math.pow(2,(m-69)/12);
 function aInit(){if(!AU.ctx){const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
   AU.master=C.createGain();AU.master.gain.value=AU.mute?0:.8;AU.master.connect(C.destination);
-  AU.mus=C.createGain();AU.mus.gain.value=.35;AU.mus.connect(AU.master);AU.sfx=C.createGain();AU.sfx.gain.value=.7;AU.sfx.connect(AU.master);
+  AU.mus=C.createGain();AU.mus.gain.value=.58;AU.mus.connect(AU.master);AU.sfx=C.createGain();AU.sfx.gain.value=.7;AU.sfx.connect(AU.master);
   const b=C.createBuffer(1,C.sampleRate,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
   AU.eo=C.createOscillator();AU.eo.type='sawtooth';AU.eo.frequency.value=60;AU.ef=C.createBiquadFilter();AU.ef.type='lowpass';AU.ef.frequency.value=700;
   AU.eg=C.createGain();AU.eg.gain.value=0;AU.eo.connect(AU.ef).connect(AU.eg).connect(AU.sfx);AU.eo.start()}
@@ -3239,7 +3239,7 @@ function musArm(){
 function musStart(){
   if(AU.mode!=='menu'&&AU.mode!=='race')AU.mode='race';
   musArm();
-  setMusGain(holidaySongs()?holidayMusGain():(AU.mode==='menu'?0.26:0.35));
+  setMusGain(holidaySongs()?holidayMusGain():(AU.mode==='menu'?0.52:0.58));
 }
 function startMenuMusic(){
   if(!AU.heard)return;
@@ -3248,7 +3248,7 @@ function startMenuMusic(){
   if(AU.mode==='menu'&&AU.timer)return;
   AU.mode='menu';
   musRestart();
-  setMusGain(hs?holidayMusGain():0.26);
+  setMusGain(hs?holidayMusGain():0.52);
 }
 function startRaceMusic(){
   AU.heard=true;
@@ -3262,7 +3262,7 @@ function startRaceMusic(){
   AU.mode='race';
   AU.raceSong=(AU.raceSong+1)%RACE_SONGS.length;
   musRestart();
-  setMusGain(hs?holidayMusGain():0.35);
+  setMusGain(hs?holidayMusGain():0.58);
   if(hs)showSongToast(hs[AU.holidaySong%hs.length].name);
 }
 function musRestart(){musStop();musArm()}
