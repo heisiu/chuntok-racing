@@ -3959,13 +3959,14 @@ function spawnRoutePlay(){
     const n=new THREE.Vector3(-dir.z,0,dir.x);
     const mainLen=((sc.exitU-sc.enterU+1)%1)*L;
     buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB);
-    const gateD=(sc.extra===2?[.38,.62]:[.32,.50,.68]).map(k=>chord*k);
+    const gateD=shortGateDist(chord,sc.extra);
     const gatesS=gateD.map(d=>{
       const p=a.clone().addScaledVector(dir,d),g=new THREE.Group();
       g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(dir.x,dir.z);group.add(g);
-      const beam=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.46,.46),new THREE.MeshStandardMaterial({color:0xf97316}));beam.position.y=6.15;g.add(beam);
-      [-W/2,W/2].forEach(x=>{const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,6.1),new THREE.MeshStandardMaterial({color:0xf97316}));post.position.set(x,3.05,0);g.add(post)});
-      const panels=LANES.map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.9),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,4.2,0);m.rotation.y=Math.PI;g.add(m);return m});
+      const pm=new THREE.MeshStandardMaterial({color:0xfbbf24});
+      [-W/2,-W/6,W/6,W/2].forEach(x=>{const post=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,6.4),pm);post.position.set(x,3.2,0);post.castShadow=true;g.add(post)});
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(W+.6,.5,.5),pm);beam.position.y=6.3;g.add(beam);
+      const panels=LANES.map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.9),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,4.4,0);m.rotation.y=Math.PI;g.add(m);return m});
       return{d,g,panels};
     });
     const sign=playSign('捷徑', '#fb923c');
@@ -4151,6 +4152,15 @@ function applyTrackTrap(racer,trap,isPlayer){
   if(isPlayer){race.shake=Math.max(race.shake,.28);msg(trap.kind==='ice'?'🧊 冰面！轉去另一邊':'⚠️ 陷阱！轉去另一邊','#fde68a',1.1);sfx('scrape')}
 }
 function shortLane(lat){return lat<-W/6?0:lat>W/6?2:1}
+function shortGateDist(chord,n){
+  const want=60,enterMin=n>=3?16:18,exitMin=12,gaps=Math.max(1,n-1);
+  const maxGap=(chord-enterMin-exitMin)/gaps;
+  if(maxGap>=want){
+    const spare=chord-want*gaps,exitPad=Math.max(exitMin,spare*.36),first=spare-exitPad;
+    return [...Array(n)].map((_,i)=>first+want*i);
+  }
+  return [...Array(n)].map((_,i)=>enterMin+maxGap*i);
+}
 function placeShortcut(o,dist,lat,yaw=0){
   const sc=routePlay.short,t=Math.max(0,Math.min(1,dist/Math.max(sc.chord,0.001)));
   const p=sc.a.clone().lerp(sc.b,t).addScaledVector(sc.n,lat);
