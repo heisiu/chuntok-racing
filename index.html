@@ -3935,16 +3935,19 @@ function spawnRoutePlay(){
   const trapCol={sand:0x92400e,crab:0xef4444,ice:0x38bdf8,snow:0xffffff};
   const trapName={sand:'沙坑 可避開',crab:'螃蟹 可避開',ice:'冰面 可避開',snow:'雪堆 可避開'};
   if(routeHazardOn())def.traps.forEach(t=>{
-    const s=t.u*L,mat=new THREE.MeshStandardMaterial({color:trapCol[t.kind],roughness:.7,transparent:true,opacity:.92});
-    addPlayMesh(new THREE.BoxGeometry(t.half*2,.28,t.len),mat,s,t.x,.16);
-    if(t.kind==='crab'){const body=addPlayMesh(new THREE.SphereGeometry(.7,10,8),new THREE.MeshStandardMaterial({color:0xdc2626}),s,t.x,.7);body.scale.set(1.3,.6,1)}
-    if(t.kind==='snow')addPlayMesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshStandardMaterial({color:0xffffff}),s,t.x,.9);
+    const s=t.u*L,rOut=Math.max(2.15,t.half+.15),rIn=rOut*.52;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(rIn,rOut,36),new THREE.MeshBasicMaterial({color:trapCol[t.kind],side:THREE.DoubleSide,transparent:true,opacity:.94}));
+    place(ring,s,t.x);ring.rotation.x=-Math.PI/2;ring.position.y=.07;group.add(ring);
+    const rim=new THREE.Mesh(new THREE.RingGeometry(rOut-.16,rOut,36),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.9}));
+    place(rim,s,t.x);rim.rotation.x=-Math.PI/2;rim.position.y=.08;group.add(rim);
     const sign=playSign(trapName[t.kind],t.kind==='ice'?'#38bdf8':'#f59e0b');place(sign,s,t.x>=0?W/2+3.2:-(W/2+3.2));sign.position.y=2.6;group.add(sign);
-    routePlay.traps.push({...t,s,hit:new WeakMap()});
+    routePlay.traps.push({...t,s,rOut,rIn,hit:new WeakMap()});
   });
   if(routeHazardOn())def.pads.forEach(p=>{
-    const s=p.u*L,col=p.kind==='ring'?0x38bdf8:0x22c55e;
-    addPlayMesh(new THREE.BoxGeometry(p.half*2,.12,p.len),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35}),s,p.x,.1);
+    const s=p.u*L;
+    const pad=rainbowPad(p.half*2,p.len),pf=frame(s);
+    pad.position.copy(pf.p).addScaledVector(pf.r,p.x);pad.position.y=.08;
+    pad.rotation.order='YXZ';pad.rotation.y=Math.atan2(pf.t.x,pf.t.z);pad.rotation.x=-Math.PI/2;group.add(pad);
     const sign=playSign(p.kind==='ring'?'加速雪環':'浪花加速',p.kind==='ring'?'#7dd3fc':'#86efac');place(sign,s,p.x>=0?W/2+3.2:-(W/2+3.2));sign.position.y=2.6;group.add(sign);
     routePlay.pads.push({...p,s,hit:new WeakMap()});
   });
@@ -4142,7 +4145,21 @@ function buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB){
     addStrip(group,[p0.clone().addScaledVector(n,-.18),p1.clone().addScaledVector(n,-.18)],[p0.clone().addScaledVector(n,.18),p1.clone().addScaledVector(n,.18)],.09,0xffffff);
   }
 }
-function alongHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.55&&Math.abs(x-obj.x)<obj.half}
+function alongHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.5&&Math.abs(x-obj.x)<obj.half}
+function ringHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;const d=Math.hypot(ds,x-obj.x);return d<=obj.rOut&&d>=obj.rIn}
+function rainbowPad(w,len){
+  const cv=document.createElement('canvas');cv.width=128;cv.height=256;const g=cv.getContext('2d');
+  const cols=['#ef4444','#f97316','#facc15','#22c55e','#38bdf8','#a855f7'];
+  g.fillStyle='rgba(15,23,42,.55)';g.fillRect(0,0,128,256);
+  for(let i=0;i<4;i++){
+    const y=16+i*60;g.fillStyle=cols[i%cols.length];
+    g.beginPath();g.moveTo(14,y+38);g.lineTo(64,y+4);g.lineTo(114,y+38);g.lineTo(96,y+38);g.lineTo(64,y+18);g.lineTo(32,y+38);g.closePath();g.fill();
+    g.fillStyle=cols[(i+3)%cols.length];
+    g.beginPath();g.moveTo(26,y+50);g.lineTo(64,y+20);g.lineTo(102,y+50);g.lineTo(90,y+50);g.lineTo(64,y+32);g.lineTo(38,y+50);g.closePath();g.fill();
+  }
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,len),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide}));
+}
 function hitOnce(map,racer,now){const last=map.get(racer)||0;if(now-last<1.4)return false;map.set(racer,now);return true}
 function applyTrackTrap(racer,trap,isPlayer){
   if(racer.star>0||racer.shield>0){if(racer.shield>0){racer.shield=0;if(isPlayer)sfx('shield')}return}
@@ -4153,13 +4170,11 @@ function applyTrackTrap(racer,trap,isPlayer){
 }
 function shortLane(lat){return lat<-W/6?0:lat>W/6?2:1}
 function shortGateDist(chord,n){
-  const want=60,enterMin=n>=3?16:18,exitMin=12,gaps=Math.max(1,n-1);
-  const maxGap=(chord-enterMin-exitMin)/gaps;
-  if(maxGap>=want){
-    const spare=chord-want*gaps,exitPad=Math.max(exitMin,spare*.36),first=spare-exitPad;
-    return [...Array(n)].map((_,i)=>first+want*i);
-  }
-  return [...Array(n)].map((_,i)=>enterMin+maxGap*i);
+  const want=60,exitMin=12,minGap=14,last=chord-exitMin;
+  const first=Math.max(minGap,Math.min(want,last-minGap*(n-1)));
+  if(n<=1)return [first];
+  const gap=(last-first)/(n-1);
+  return [...Array(n)].map((_,i)=>first+gap*i);
 }
 function placeShortcut(o,dist,lat,yaw=0){
   const sc=routePlay.short,t=Math.max(0,Math.min(1,dist/Math.max(sc.chord,0.001)));
@@ -4211,8 +4226,8 @@ function updateRoutePlay(dt){
   if(!routePlay||!race||race.state!=='race')return;
   const R=race,p=R.p,now=R.t;
   routePlay.traps.forEach(t=>{
-    if(alongHit(((p.s%L)+L)%L,p.x,t)&&hitOnce(t.hit,p,now))applyTrackTrap(p,t,true);
-    R.ai.forEach(a=>{if(!a.isRemote&&alongHit(((a.s%L)+L)%L,a.x,t)&&hitOnce(t.hit,a,now))applyTrackTrap(a,t,false)});
+    if(ringHit(((p.s%L)+L)%L,p.x,t)&&hitOnce(t.hit,p,now))applyTrackTrap(p,t,true);
+    R.ai.forEach(a=>{if(!a.isRemote&&ringHit(((a.s%L)+L)%L,a.x,t)&&hitOnce(t.hit,a,now))applyTrackTrap(a,t,false)});
   });
   routePlay.pads.forEach(pd=>{
     if(alongHit(((p.s%L)+L)%L,p.x,pd)&&hitOnce(pd.hit,p,now)){p.boost=Math.max(p.boost,1.35);msg(pd.kind==='ring'?'❄️ 加速雪環！':'🌊 浪花加速！','#bbf7d0',1)}
