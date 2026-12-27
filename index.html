@@ -3971,12 +3971,16 @@ function spawnRoutePlay(){
       const panels=LANES.map((x,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.9),new THREE.MeshBasicMaterial({map:textTex('?',LCOL[k]),side:THREE.DoubleSide}));m.position.set(-x,4.4,0);m.rotation.y=Math.PI;g.add(m);return m});
       return{d,g,panels};
     });
-    const sign=playSign('捷徑', '#fb923c');
-    sign.scale.set(4.6,1.35,1);
-    sign.position.copy(frame(enterS-22).p).addScaledVector(frame(enterS-22).r,-side*(edge+7.4));sign.position.y=4.5;group.add(sign);
-    const warn=playSign('捷徑', '#fde047');
-    warn.scale.set(4.6,1.35,1);
-    warn.position.copy(frame(enterS-40).p).addScaledVector(frame(enterS-40).r,-side*(edge+7.4));warn.position.y=4.3;group.add(warn);
+    const dirTxt=side>0?'右邊捷徑 ➔':'⬅ 左邊捷徑';
+    const sign=playSign(dirTxt,'#fb923c');
+    sign.scale.set(5.2,1.35,1);
+    sign.position.copy(frame(enterS-20).p).addScaledVector(frame(enterS-20).r,side*(edge+4.8));sign.position.y=3.8;group.add(sign);
+    const warn=playSign('前方'+dirTxt,'#fde047');
+    warn.scale.set(5.2,1.35,1);
+    warn.position.copy(frame(enterS-44).p).addScaledVector(frame(enterS-44).r,side*(edge+4.8));warn.position.y=3.8;group.add(warn);
+    const ef=frame(enterS),entryPad=new THREE.Mesh(new THREE.PlaneGeometry(3.4,10),new THREE.MeshBasicMaterial({color:0xfb923c,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+    entryPad.position.copy(ef.p).addScaledVector(ef.r,side*(edge-1.8));entryPad.position.y=.085;
+    entryPad.rotation.order='YXZ';entryPad.rotation.y=Math.atan2(ef.t.x,ef.t.z);entryPad.rotation.x=-Math.PI/2;group.add(entryPad);
     routePlay.short={...sc,enterS,exitS,a,b,dir,n,chord,mainLen,side,sideB,gates:gatesS,save:mainLen-chord};
     mmBuild();
   }
@@ -4100,11 +4104,13 @@ function keepOutside(p,enterJoin,exitJoin,side,sideB){
 function addKerb(group,inner,other,y,colA,colB,from,to,enterJoin,exitJoin,side,sideB,width){
   const outer=inner.map((_,i)=>keepOutside(kerbOuterAt(inner,other,i,width),enterJoin,exitJoin,side,sideB));
   const latI=inner.map(p=>joinLat(p,enterJoin,exitJoin,side,sideB));
+  const posA=[],posB=[];
   for(let i=from;i<to;i++){
     if(latI[i]<W/2-.05||latI[i+1]<W/2-.05)continue;
-    const pos=[];pushQuad(pos,inner[i],outer[i],inner[i+1],outer[i+1],y);
-    addFlat(group,pos,Math.floor(i/2)%2?colA:colB);
+    pushQuad(Math.floor(i/2)%2?posA:posB,inner[i],outer[i],inner[i+1],outer[i+1],y);
   }
+  if(posA.length)addFlat(group,posA,colA);
+  if(posB.length)addFlat(group,posB,colB);
 }
 function buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB){
   const beach=trackKey==='beach';
@@ -4124,25 +4130,28 @@ function buildShortcutRoad(group,fa,fb,a,b,dir,n,side,sideB){
   const start=a,end=b,span=ends.chord;
   const mid=left.map((p,i)=>p.clone().add(right[i]).multiplyScalar(.5));
   const shL=outwardFromCenter(left,mid,.48),shR=outwardFromCenter(right,mid,.48);
+  const shPos=[];
   for(let i=0;i<shL.length-1;i++){
     const lip=left[i].clone().add(left[i+1]).multiplyScalar(.5);
     if(!clearOfTrack(lip,enterJoin,exitJoin,side,sideB,1.55))continue;
     if(!clearOfTrack(shL[i],enterJoin,exitJoin,side,sideB,1.5)||!clearOfTrack(shR[i],enterJoin,exitJoin,side,sideB,1.5))continue;
-    const pos=[];pushQuad(pos,shL[i],shR[i],shL[i+1],shR[i+1],.056);addFlat(group,pos,shoulder);
+    pushQuad(shPos,shL[i],shR[i],shL[i+1],shR[i+1],.056);
   }
+  if(shPos.length)addFlat(group,shPos,shoulder);
   addStrip(group,left,right,.074,surface);
   addKerb(group,left,right,.112,kerbA,kerbB,0,left.length-1,enterJoin,exitJoin,side,sideB,kerbW);
   addKerb(group,right,left,.112,kerbA,kerbB,0,left.length-1,enterJoin,exitJoin,side,sideB,kerbW);
   const eL=left.map((p,i)=>p.clone().lerp(right[i],.035)),eR=right.map((p,i)=>p.clone().lerp(left[i],.035));
   addStrip(group,left,eL,.086,kerbA);
   addStrip(group,eR,right,.086,kerbA);
-  const dashN=Math.max(6,Math.round(span/7));
+  const dashN=Math.max(6,Math.round(span/7)),dashPos=[];
+  const midEnter=ends.enterL.p.clone().lerp(ends.enterR.p,.5),midExit=ends.exitL.p.clone().lerp(ends.exitR.p,.5);
   for(let i=0;i<dashN;i++){
     const t0=.08+(i+.16)/dashN*.84,t1=.08+(i+.62)/dashN*.84;
-    const p0=ends.enterL.p.clone().lerp(ends.enterR.p,.5).lerp(ends.exitL.p.clone().lerp(ends.exitR.p,.5),t0);
-    const p1=ends.enterL.p.clone().lerp(ends.enterR.p,.5).lerp(ends.exitL.p.clone().lerp(ends.exitR.p,.5),t1);
-    addStrip(group,[p0.clone().addScaledVector(n,-.18),p1.clone().addScaledVector(n,-.18)],[p0.clone().addScaledVector(n,.18),p1.clone().addScaledVector(n,.18)],.09,0xffffff);
+    const p0=midEnter.clone().lerp(midExit,t0),p1=midEnter.clone().lerp(midExit,t1);
+    pushQuad(dashPos,p0.clone().addScaledVector(n,-.18),p0.clone().addScaledVector(n,.18),p1.clone().addScaledVector(n,-.18),p1.clone().addScaledVector(n,.18),.09);
   }
+  if(dashPos.length)addFlat(group,dashPos,0xffffff);
 }
 function alongHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.5&&Math.abs(x-obj.x)<obj.half}
 function brickHit(s,x,obj){let ds=s-obj.s;ds=((ds+L/2)%L+L)%L-L/2;return Math.abs(ds)<obj.len*.5+1.05&&Math.abs(x-obj.x)<obj.half+.95}
@@ -4167,12 +4176,16 @@ function rainbowPad(w,len,glow){
   return new THREE.Mesh(new THREE.PlaneGeometry(w,len),mat);
 }
 function hitOnce(map,racer,now){if(map.has(racer)&&now-map.get(racer)<1.4)return false;map.set(racer,now);return true}
-function applyTrackTrap(racer,trap,isPlayer){
-  if(racer.star>0||racer.shield>0){if(racer.shield>0){racer.shield=0;if(isPlayer)sfx('shield')}return}
+function applyTrackTrap(racer,trap,isPlayer,hitMap,now){
+  if(hitMap&&!hitOnce(hitMap,racer,now))return;
+  if(racer.star>0)return;
+  if(racer.shield>0){racer.shield=0;if(isPlayer){sfx('shield');msg('🛡️ 護盾擋住磚頭！','#60a5fa',.9)}return}
   const side=racer.x>=trap.x?1:-1;
-  racer.x=Math.max(-W/2+1.3,Math.min(W/2-1.3,trap.x+side*(trap.half+1.05)));
-  racer.v*=.45;racer.slow=Math.max(racer.slow||0,1.1);
-  if(isPlayer){race.shake=Math.max(race.shake,.4);msg('🧱 磚頭擋住！轉去另一邊','#fde68a',1.1);sfx('scrape')}
+  let nextX=trap.x+side*(trap.half+1.15);
+  if(Math.abs(nextX)>W/2-1.5)nextX=trap.x-Math.sign(trap.x||1)*(trap.half+1.15);
+  racer.x=Math.max(-W/2+1.3,Math.min(W/2-1.3,nextX));
+  racer.v*=.55;racer.slow=Math.max(racer.slow||0,1.0);
+  if(isPlayer){race.shake=Math.max(race.shake,.35);msg('🧱 磚頭擋住！轉去另一邊','#fde68a',1.1);sfx('scrape')}
 }
 function shortLane(lat){return lat<-W/6?0:lat>W/6?2:1}
 function shortGateDist(chord,n){
@@ -4215,7 +4228,19 @@ function answerShortcut(){
 }
 function finishShortcut(){
   const R=race,S=R.short,p=R.p;if(!S)return;
-  S.active=false;S.q=null;p.s=S.exitS;p.x=0;p.boost=Math.max(p.boost,1.2);
+  const sc=routePlay&&routePlay.short;
+  S.active=false;S.q=null;p.s=S.exitS;
+  const exitX=sc?(sc.sideB*(W/2-2.2)):0;
+  p.x=Math.max(-W/2+1.3,Math.min(W/2-1.3,exitX));
+  p.boost=Math.max(p.boost,1.2);
+  while(R.gi<TOTALQ){
+    const gs=Math.floor(R.gi/GPL)*L+gateOff[R.gi%GPL];
+    if(p.s<gs)break;
+    const gt=gates[R.gi%GPL];
+    setGate(gt,R.gi+GPL<TOTALQ?mkQ():null);
+    R.gi++;
+  }
+  R.shownAt=R.laneAt=R.t;
   showQ();
   if(typeof syncMyMpPos==='function')syncMyMpPos(true);
 }
@@ -4232,8 +4257,8 @@ function updateRoutePlay(dt){
   if(!routePlay||!race||race.state!=='race')return;
   const R=race,p=R.p,now=R.t;
   routePlay.traps.forEach(t=>{
-    if(brickHit(((p.s%L)+L)%L,p.x,t))applyTrackTrap(p,t,true);
-    R.ai.forEach(a=>{if(!a.isRemote&&brickHit(((a.s%L)+L)%L,a.x,t))applyTrackTrap(a,t,false)});
+    if(brickHit(((p.s%L)+L)%L,p.x,t))applyTrackTrap(p,t,true,t.hit,now);
+    R.ai.forEach(a=>{if(!a.isRemote&&brickHit(((a.s%L)+L)%L,a.x,t))applyTrackTrap(a,t,false,t.hit,now)});
   });
   routePlay.pads.forEach(pd=>{
     if(alongHit(((p.s%L)+L)%L,p.x,pd)&&hitOnce(pd.hit,p,now)){p.boost=Math.max(p.boost,1.35);msg('🌈 彩虹加速！','#fde047',1)}
@@ -4256,9 +4281,15 @@ function updateRoutePlay(dt){
 function syncRoutePlayHud(){
   const el=$('hPlay');if(!el)return;
   if(!routePlay){el.textContent='';return}
-  const S=race&&race.short;
-  if(S&&S.active)el.textContent='捷徑';
-  else if(routePlay.short)el.textContent='捷徑';
+  const S=race&&race.short,sc=routePlay.short;
+  if(S&&S.active){
+    el.textContent=S.ready?`⚡ ${sc.name}・準備出閘！`:`⚡ ${sc.name}（第 ${Math.min(S.i+1,S.n)}/${S.n} 題）`;
+  }else if(sc&&race){
+    const lap=Math.max(0,Math.floor(Math.max(0,race.p.s)/L)),enterAbs=lap*L+sc.enterS,dTo=enterAbs-race.p.s;
+    if(routePlay.usedLap===lap)el.textContent=`${sc.name}（本圈已用）`;
+    else if(dTo>-2&&dTo<75)el.textContent=sc.side>0?'➡️ 靠右入捷徑！':'⬅️ 靠左入捷徑！';
+    else el.textContent=sc.name;
+  }else if(sc)el.textContent=sc.name;
   else if(routeHazardOn())el.textContent='留意路上磚頭，可以轉方向避開';
   else el.textContent='';
 }
