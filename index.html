@@ -981,7 +981,7 @@ const UNLOCK_ACC=80;let guestWins=0,guestTW={};
 async function getTW(){if(user.type==='teacher')return{};return user.type==='guest'?{...guestTW}:((await store.get('tw_'+uid()))||{})}
 async function setTW(o){if(user.type==='guest')guestTW=o;else await store.set('tw_'+uid(),o)}
 const TBL=new Set([2,3,4,5,6,7,8,9]);let prefsOK=false;
-function savePrefs(){if(prefsOK)store.set('prefs',{q:qLv,mute:AU.mute,tbl:[...TBL]})}
+function savePrefs(){if(prefsOK)store.set('prefs',{q:qLv,qDef:1,mute:AU.mute,tbl:[...TBL]})}
 const DIFF={'易':{sp:.80,acc:.55},'中':{sp:.92,acc:.75},'難':{sp:1.0,acc:.9}};
 
 /* ===== 儲存 ===== */
@@ -989,7 +989,7 @@ const store={
  async get(k){try{const v=window.sayoStorage?await window.sayoStorage.getItem(k):localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},
  async set(k,v){const s=JSON.stringify(v);try{window.sayoStorage?await window.sayoStorage.setItem(k,s):localStorage.setItem(k,s)}catch(e){}}};
 
-let user=null, diff='中', driverIdx=0, hiQ=false, guestStats={};
+let user=null, diff='中', driverIdx=0, hiQ=true, guestStats={};
 const uid=()=>user.type==='student'?`${user.grade}${user.cls}-${user.no}`:user.type+'_'+Math.floor(100+Math.random()*900);
 let mySessionId='';
 const label=()=>user.type==='student'?`${GNAME[user.grade]}年級 ${user.cls}班 ${user.no}號`:user.type==='guest'?'訪客（成績不會記錄）':'老師（不計入報告）';
@@ -1137,7 +1137,7 @@ async function initLogin(){
  if(pr){AU.mute=!!pr.mute;syncMuteUi();
   if(Array.isArray(pr.tbl)){const v=pr.tbl.filter(n=>n>=2&&n<=9);if(v.length){TBL.clear();v.forEach(n=>TBL.add(n))}}renderTbl()}
  prefsOK=true;
- if(pr){if(pr.q===0)setQ(0);else setQ(1)}
+ if(pr&&pr.qDef===1){if(pr.q===0)setQ(0);else setQ(1)}else{setQ(1)}
  const last=await store.get('lastUser');
  if(last&&last.grade&&CLASSES.includes(last.cls)){$('resume').innerHTML=`<div class="bg-amber-50 rounded-2xl p-2 flex items-center justify-between gap-2"><span class="font-bold text-lg">上次：${GNAME[last.grade]}年級 ${last.cls}班 ${last.no}號</span><span><button id="rsY" class="btn bg-green-500 text-white">繼續 ▶</button> <button id="rsN" class="btn bg-slate-200">不是我</button></span></div>`;
   $('rsY').onclick=()=>login(last);$('rsN').onclick=()=>{($('resume').innerHTML='');fitAllCards()}}
